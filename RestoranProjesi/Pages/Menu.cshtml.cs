@@ -17,9 +17,19 @@ namespace RestoranProjesi.Pages
 
         private readonly SiparisLimitleri _limitler;
 
-        public MenuModel(IConfiguration configuration)
+        // Loglara YALNIZCA kimlikler ve sayılar yazılır
+        // (masa, oturum, sipariş id, satır sayısı, tutar).
+        // Müşterinin yazdığı not veya herhangi bir serbest metin
+        // ASLA loglanmaz.
+        private readonly ILogger<MenuModel> _logger;
+
+        public MenuModel(
+            IConfiguration configuration,
+            ILogger<MenuModel> logger)
         {
             _configuration = configuration;
+
+            _logger = logger;
 
             // appsettings.json değişince bir sonraki istekte
             // yeni değerler okunur (yeniden başlatma gerekmez).
@@ -253,6 +263,14 @@ namespace RestoranProjesi.Pages
             Guid token,
             [FromBody] SiparisGonderRequest request)
         {
+            // Hata loglarında kullanılmak üzere dışarıda tutulur.
+            int? masaId = null;
+
+            int? oturumId = null;
+
+            int? siparisId = null;
+
+
             try
             {
                 // -------------------------------------------------
@@ -268,6 +286,13 @@ namespace RestoranProjesi.Pages
 
                 if (dogrulamaHatasi != null)
                 {
+                    // Mesaj yalnızca limit değerlerini içerir,
+                    // müşteri metnini içermez.
+                    _logger.LogWarning(
+                        "QR siparişi veritabanı öncesi doğrulamada " +
+                        "reddedildi. Neden: {Neden}",
+                        dogrulamaHatasi);
+
                     return Basarisiz(dogrulamaHatasi);
                 }
 
@@ -286,6 +311,10 @@ namespace RestoranProjesi.Pages
                 {
                     // Sunucu yapılandırma hatası; müşteriye detay
                     // verilmez.
+                    _logger.LogError(
+                        "QR siparişi gönderilemedi: 'RestoranProje' " +
+                        "bağlantı cümlesi bulunamadı.");
+
                     return Basarisiz(GenelHataMesaji);
                 }
 
@@ -312,7 +341,7 @@ namespace RestoranProjesi.Pages
                     // 4. QR TOKEN'DAN MASA ID'Yİ BUL
                     // =============================================
 
-                    int? masaId =
+                    masaId =
                         await MasaIdGetirAsync(
                             baglanti,
                             transaction,
@@ -323,6 +352,10 @@ namespace RestoranProjesi.Pages
                     {
                         await GuvenliGeriAlAsync(transaction);
 
+                        _logger.LogWarning(
+                            "QR siparişi reddedildi: token ile eşleşen " +
+                            "aktif masa yok.");
+
                         return Basarisiz(
                             "Masa bulunamadı veya masa aktif değil.");
                     }
@@ -332,7 +365,7 @@ namespace RestoranProjesi.Pages
                     // 5. AKTİF OTURUMU KİLİTLEYEREK BUL
                     // =============================================
 
-                    int? oturumId =
+                    oturumId =
                         await AktifOturumuKilitleAsync(
                             baglanti,
                             transaction,
@@ -342,6 +375,11 @@ namespace RestoranProjesi.Pages
                     if (oturumId == null)
                     {
                         await GuvenliGeriAlAsync(transaction);
+
+                        _logger.LogWarning(
+                            "QR siparişi reddedildi: masada aktif oturum " +
+                            "yok. MasaId={MasaId}",
+                            masaId);
 
                         return Basarisiz(
                             "Bu masa için açık bir oturum bulunamadı. " +
@@ -431,7 +469,7 @@ namespace RestoranProjesi.Pages
                     // 7. SİPARİŞİ OLUŞTUR
                     // =============================================
 
-                    int siparisId =
+                    siparisId =
                         await SiparisBasligiEkleAsync(
                             baglanti,
                             transaction,
@@ -447,7 +485,7 @@ namespace RestoranProjesi.Pages
                     await SiparisDetaylariniEkleAsync(
                         baglanti,
                         transaction,
-                        siparisId,
+                        siparisId.Value,
                         kontrolUrunleri);
 
 
@@ -458,13 +496,25 @@ namespace RestoranProjesi.Pages
                     await transaction.CommitAsync();
 
 
+                    _logger.LogInformation(
+                        "QR siparişi oluşturuldu (onay_bekliyor). " +
+                        "MasaId={MasaId} OturumId={OturumId} " +
+                        "SiparisId={SiparisId} SatirSayisi={SatirSayisi} " +
+                        "ToplamTutar={ToplamTutar}",
+                        masaId,
+                        oturumId,
+                        siparisId,
+                        kontrolUrunleri.Count,
+                        toplamTutar);
+
+
                     return new JsonResult(
                         new
                         {
                             basarili = true,
                             mesaj =
                                 "Siparişiniz garsonun onayına gönderildi.",
-                            siparisId = siparisId
+                            siparisId = siparisId.Value
                         }
                     );
                 }
@@ -477,18 +527,65 @@ namespace RestoranProjesi.Pages
             }
             catch (SiparisDogrulamaException ex)
             {
+                // Mesaj yalnızca veritabanındaki ürün adını ve
+                // sabit metni içerir, müşteri metnini içermez.
+                _logger.LogWarning(
+                    "QR siparişi doğrulamada reddedildi. " +
+                    "MasaId={MasaId} OturumId={OturumId} Neden={Neden}",
+                    masaId,
+                    oturumId,
+                    ex.Message);
+
                 // Müşteriye gösterilmesi amaçlanan mesaj; olduğu
                 // gibi döner.
                 return Basarisiz(ex.Message);
             }
-            catch (SqlException)
+            catch (SqlException ex)
             {
+                if (MusteriMetniIcerebilir(ex))
+                {
+                    // Kesme (truncation) hatalarının mesajı kesilen
+                    // değeri (ör. müşteri notunu) içerir; bu yüzden
+                    // yalnızca hata numarası loglanır.
+                    _logger.LogError(
+                        "QR siparişi veritabanı hatası. " +
+                        "MasaId={MasaId} OturumId={OturumId} " +
+                        "SiparisId={SiparisId} SqlHataNo={SqlHataNo} " +
+                        "(mesaj müşteri metni içerebileceği için " +
+                        "loglanmadı)",
+                        masaId,
+                        oturumId,
+                        siparisId,
+                        ex.Number);
+                }
+                else
+                {
+                    _logger.LogError(
+                        ex,
+                        "QR siparişi veritabanı hatası. " +
+                        "MasaId={MasaId} OturumId={OturumId} " +
+                        "SiparisId={SiparisId} SqlHataNo={SqlHataNo}",
+                        masaId,
+                        oturumId,
+                        siparisId,
+                        ex.Number);
+                }
+
                 // SQL metni, tablo/sütun adı veya hata detayı
                 // müşteriye ASLA gönderilmez.
                 return Basarisiz(GenelHataMesaji);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                _logger.LogError(
+                    ex,
+                    "QR siparişi beklenmeyen hata. " +
+                    "MasaId={MasaId} OturumId={OturumId} " +
+                    "SiparisId={SiparisId}",
+                    masaId,
+                    oturumId,
+                    siparisId);
+
                 return Basarisiz(GenelHataMesaji);
             }
         }
@@ -683,17 +780,42 @@ namespace RestoranProjesi.Pages
         // geri almışsa (ör. deadlock), Rollback de hata fırlatır.
         // Bu ikinci hata asıl hatayı gizlemesin diye yutulur.
 
-        private static async Task GuvenliGeriAlAsync(
+        private async Task GuvenliGeriAlAsync(
             SqlTransaction transaction)
         {
             try
             {
                 await transaction.RollbackAsync();
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 // Transaction zaten tamamlanmış veya bağlantı kopmuş.
+                _logger.LogWarning(
+                    ex,
+                    "QR siparişi: transaction geri alınamadı " +
+                    "(zaten tamamlanmış veya bağlantı kopmuş olabilir).");
             }
+        }
+
+
+        // =========================================================
+        // YARDIMCI: HATA MESAJI MÜŞTERİ METNİ İÇEREBİLİR Mİ?
+        // =========================================================
+        // 2628 / 8152: "String or binary data would be truncated"
+        // SQL Server 2019+ bu mesaja kesilen değeri de ekler.
+
+        private static bool MusteriMetniIcerebilir(SqlException ex)
+        {
+            foreach (SqlError hata in ex.Errors)
+            {
+                if (hata.Number == 2628 ||
+                    hata.Number == 8152)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
 
