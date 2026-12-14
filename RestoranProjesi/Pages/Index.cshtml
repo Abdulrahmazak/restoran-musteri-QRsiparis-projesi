@@ -2,7 +2,11 @@
 @model IndexModel
 
 @{
-    ViewData["Title"] = "Maison Doré";
+    // Müşteri sayfası: kendi tam belgesidir (aşağıdaki <html>).
+    // Ortak _Layout yalnızca yönetim içindir; burada kullanılırsa
+    // sayfa layout'un içine ikinci bir belge olarak gömülür ve
+    // üstte yönetim çubuğu görünür.
+    Layout = null;
 }
 
 <!DOCTYPE html>
@@ -176,7 +180,9 @@
         .alt-bilgi {
             margin-top: 30px;
 
-            color: #6f675b;
+            /* .aciklama ile aynı renk: 11px metinde WCAG AA (4.5:1)
+               kontrastı için. Önceki #6f675b kart zemininde ~3.1:1. */
+            color: #968b79;
 
             font-size: 11px;
 
