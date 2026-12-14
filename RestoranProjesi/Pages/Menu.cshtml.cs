@@ -483,32 +483,43 @@ namespace RestoranProjesi.Pages
                         new List<SiparisKontrolUrun>();
 
 
+                    // Müşterinin gördüğü fiyat ile güncel fiyat farklıysa
+                    // veya ürün artık sunulmuyorsa sipariş EKLENMEZ;
+                    // müşteri bilgilendirilir. Ücret hiçbir zaman
+                    // istemcinin gönderdiği fiyatla hesaplanmaz.
+                    List<string> degisenUrunler =
+                        new List<string>();
+
+
                     foreach (SepetUrun sepetUrun in sepet)
                     {
                         if (!urunKayitlari.TryGetValue(
                                 sepetUrun.UrunId,
                                 out UrunKaydi? urun))
                         {
-                            throw new SiparisDogrulamaException(
-                                "Sepetinizdeki bir ürün artık menüde " +
-                                "bulunmuyor. Lütfen sayfayı yenileyin."
-                            );
+                            degisenUrunler.Add(
+                                "sepetinizdeki bir ürün (artık menüde yok)");
+
+                            continue;
                         }
 
 
-                        if (!urun.Aktif)
+                        if (!urun.Aktif ||
+                            !urun.Stokta)
                         {
-                            throw new SiparisDogrulamaException(
-                                $"{urun.UrunAdi} ürünü artık aktif değil."
-                            );
+                            degisenUrunler.Add(
+                                $"{urun.UrunAdi} (şu an sunulmuyor)");
+
+                            continue;
                         }
 
 
-                        if (!urun.Stokta)
+                        if (sepetUrun.Fiyat != urun.Fiyat)
                         {
-                            throw new SiparisDogrulamaException(
-                                $"{urun.UrunAdi} ürünü şu anda stokta yok."
-                            );
+                            degisenUrunler.Add(
+                                $"{urun.UrunAdi} (fiyatı değişti)");
+
+                            continue;
                         }
 
 
@@ -525,6 +536,18 @@ namespace RestoranProjesi.Pages
                                 Adet = sepetUrun.Adet,
                                 Notlar = sepetUrun.Notlar
                             }
+                        );
+                    }
+
+
+                    if (degisenUrunler.Count > 0)
+                    {
+                        throw new SiparisDogrulamaException(
+                            "Menüde güncelleme oldu, siparişiniz " +
+                            "gönderilmedi: " +
+                            string.Join(", ", degisenUrunler) +
+                            ". Lütfen sayfayı yenileyin ve ürünleri " +
+                            "güncel fiyatlarıyla tekrar sepete ekleyin."
                         );
                     }
 
@@ -740,6 +763,16 @@ namespace RestoranProjesi.Pages
                 }
 
 
+                // Gösterilen fiyat zorunludur: güncel sayfalar her
+                // satırda gönderir. Eksik/geçersizse eski veya
+                // bozuk bir istemcidir; sipariş eklenmez.
+                if (satir.Fiyat == null ||
+                    satir.Fiyat <= 0)
+                {
+                    return EskiSayfaMesaji;
+                }
+
+
                 if (satir.Adet > _limitler.MaksimumAdet)
                 {
                     return adetHatasi;
@@ -765,10 +798,18 @@ namespace RestoranProjesi.Pages
                         {
                             UrunId = satir.UrunId,
                             Adet = satir.Adet,
+                            Fiyat = satir.Fiyat,
                             Notlar = urunNotu
                         };
 
                     continue;
+                }
+
+
+                // Aynı ürün farklı gösterilen fiyatlarla gelemez.
+                if (mevcut.Fiyat != satir.Fiyat)
+                {
+                    return EskiSayfaMesaji;
                 }
 
 
@@ -833,6 +874,12 @@ namespace RestoranProjesi.Pages
         // Beklenmeyen her hatada (veritabanı kapalı, bağlantı
         // cümlesi bozuk, zaman aşımı, deadlock vb.) müşteriye
         // yalnızca bu mesaj gösterilir.
+
+        // İstek, güncel sayfanın gönderdiği bilgileri (ör. gösterilen
+        // fiyat) içermiyorsa veya kendi içinde tutarsızsa.
+        private const string EskiSayfaMesaji =
+            "Sipariş bilgileri eksik veya eski. Lütfen sayfayı " +
+            "yenileyip ürünleri tekrar sepete ekleyin.";
 
         private const string GenelHataMesaji =
             "Siparişiniz gönderilemedi. Lütfen tekrar deneyin " +
@@ -1285,7 +1332,11 @@ namespace RestoranProjesi.Pages
 
         public string UrunAdi { get; set; } = "";
 
-        public decimal Fiyat { get; set; }
+        // Müşterinin menüde GÖRDÜĞÜ birim fiyat (JSON sayısı).
+        // Yalnızca karşılaştırma içindir; ücret her zaman
+        // veritabanındaki fiyatla hesaplanır. Eksikse (null)
+        // sipariş reddedilir.
+        public decimal? Fiyat { get; set; }
 
         public int Adet { get; set; }
 

@@ -1809,7 +1809,8 @@
                    MESAJ
                 ================================================= */
 
-                function mesajGoster(mesaj)
+                // sure (ms) verilmezse 2,2 saniye gösterilir.
+                function mesajGoster(mesaj, sure)
                 {
 
                     let element =
@@ -1842,7 +1843,7 @@
                                 );
 
                             },
-                            2200
+                            sure || 2200
                         );
 
                 }
@@ -1978,7 +1979,10 @@
 
                             mesajGoster(
                                 sonuc.mesaj ||
-                                "Sipariş gönderilemedi."
+                                "Sipariş gönderilemedi.",
+                                // Sunucu mesajları (ör. "menüde
+                                // güncelleme oldu") okunabilsin.
+                                8000
                             );
 
                         }
