@@ -40,6 +40,11 @@ namespace RestoranProjesi.Pages
 
         public bool MasaBulundu { get; set; }
 
+        // Sayfa yüklenirken masada açık oturum var mıydı?
+        // (Yalnızca uyarı ve buton durumu için; sipariş anında
+        // sunucu oturumu kilitleyerek yeniden kontrol eder.)
+        public bool AktifOturumVar { get; set; }
+
         // Veritabanı hatası nedeniyle menü yüklenemediyse true.
         public bool MenuYuklenemedi { get; set; }
 
@@ -178,6 +183,40 @@ namespace RestoranProjesi.Pages
 
 
             MasaBulundu = true;
+
+
+            // =====================================================
+            // 1b. MASADA AÇIK OTURUM VAR MI? (YALNIZCA BİLGİ)
+            // =====================================================
+            // Sayfa açılışında müşteriye "masa henüz açılmadı"
+            // uyarısı göstermek içindir; kilit almaz. Asıl kontrol
+            // sipariş gönderilirken transaction içinde, kilitli
+            // olarak YENİDEN yapılır (AktifOturumuKilitleAsync).
+            // Oturum burada AÇILMAZ.
+
+            const string oturumSorgu = @"
+                SELECT COUNT(*)
+                FROM masa_oturumlari o
+                INNER JOIN masalar m
+                    ON m.masa_id = o.masa_id
+                WHERE m.qr_token = @token
+                AND m.aktif = 1
+                AND o.durum = 'aktif'
+                AND o.kapanis_tarihi IS NULL";
+
+
+            using SqlCommand oturumKomut =
+                new SqlCommand(oturumSorgu, baglanti);
+
+
+            oturumKomut.Parameters.Add(
+                "@token",
+                SqlDbType.UniqueIdentifier
+            ).Value = token;
+
+
+            AktifOturumVar =
+                Convert.ToInt32(oturumKomut.ExecuteScalar()) > 0;
 
 
             // =====================================================

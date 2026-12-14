@@ -789,6 +789,29 @@
                 }
             }
 
+
+            /* =====================================================
+                       MASA HENÜZ AÇILMADI UYARISI
+                    ===================================================== */
+
+            .oturum-uyari {
+                padding: 14px 18px;
+                background: #3a2b16;
+                border-bottom: 1px solid #c9a84c;
+                color: #f5d98a;
+                font-size: 14px;
+                font-weight: bold;
+                line-height: 1.5;
+                text-align: center;
+            }
+
+            .sepet-footer .oturum-uyari {
+                margin-bottom: 12px;
+                border: 1px solid #c9a84c;
+                border-radius: 10px;
+                font-size: 13px;
+            }
+
     </style>
 
 </head>
@@ -871,6 +894,17 @@
         <!-- =====================================================
          HERO
     ====================================================== -->
+
+        @if (!Model.AktifOturumVar)
+        {
+            <!-- Sayfa açıldığında masada açık oturum yoktu.
+                 Menü gezilebilir, sipariş gönderilemez.
+                 Oturum açılınca sayfa yenilenirse uyarı kalkar. -->
+            <div class="oturum-uyari"
+                 role="alert">
+                Bu masa henüz açılmadı. Lütfen garsonunuza haber verin.
+            </div>
+        }
 
         <section class="hero">
 
@@ -1188,6 +1222,13 @@
 
             <div class="sepet-footer">
 
+                @if (!Model.AktifOturumVar)
+                {
+                    <div class="oturum-uyari">
+                        Bu masa henüz açılmadı. Lütfen garsonunuza haber verin.
+                    </div>
+                }
+
                 <div class="sepet-toplam">
 
                     <span>
@@ -1229,6 +1270,13 @@
         <script>
 
                 let sepet = [];
+
+
+                // Sayfa yüklenirken masada açık oturum var mıydı?
+                // Yoksa "Sipariş Gönder" kapalı kalır. (Sunucu yine de
+                // sipariş anında oturumu kilitleyerek kontrol eder.)
+                const oturumAcik =
+                    @(Model.AktifOturumVar ? "true" : "false");
 
 
                 /* =================================================
@@ -1456,7 +1504,7 @@
 
 
                     siparisBtn.disabled =
-                        false;
+                        !oturumAcik;
 
                 }
 
@@ -1807,7 +1855,7 @@
                 async function siparisGonder()
                 {
 
-                    if (sepet.length === 0)
+                    if (sepet.length === 0 || !oturumAcik)
                         return;
 
 
@@ -1953,7 +2001,7 @@
 
 
                     buton.disabled =
-                        sepet.length === 0;
+                        sepet.length === 0 || !oturumAcik;
 
 
                     buton.innerText =
