@@ -796,7 +796,42 @@
 <body>
 
 
-    @if (!Model.MasaBulundu)
+    @if (Model.MenuYuklenemedi)
+    {
+        <div class="ana">
+
+            <div class="hero"
+                 style="margin:-35px -22px 0;">
+
+                <div class="hero-icerik">
+
+                    <div class="hero-logo">
+                        🍴
+                    </div>
+
+                    <h1 class="hero-baslik">
+                        Menü Yüklenemedi
+                    </h1>
+
+                    <div class="hero-alt">
+                        MAISON DORÉ
+                    </div>
+
+                    <div class="hero-cizgi"></div>
+
+                    <div class="hero-aciklama">
+                        Menü şu an yüklenemiyor.
+                        Lütfen birkaç dakika sonra tekrar deneyin
+                        veya garsonunuza haber verin.
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+    }
+    else if (!Model.MasaBulundu)
     {
         <div class="ana">
 

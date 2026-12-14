@@ -40,6 +40,9 @@ namespace RestoranProjesi.Pages
 
         public bool MasaBulundu { get; set; }
 
+        // Veritabanı hatası nedeniyle menü yüklenemediyse true.
+        public bool MenuYuklenemedi { get; set; }
+
         public List<MenuUrun> Urunler { get; set; } = new();
 
         // Menu.cshtml'deki not alanının maxlength değeri;
@@ -84,8 +87,43 @@ namespace RestoranProjesi.Pages
         // =========================================================
         // GET - MENÜYÜ AÇ
         // =========================================================
+        // Veritabanı kapalı/yavaşsa veya bağlantı cümlesi bozuksa
+        // müşteri hata sayfası yerine kısa bir Türkçe mesaj görür
+        // (HTTP 503). Hata ayrıntısı yalnızca loglanır; token veya
+        // müşteri metni loglanmaz.
 
         public void OnGet(Guid token)
+        {
+            try
+            {
+                MenuyuYukle(token);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Menü yüklenemedi (veritabanına ulaşılamıyor " +
+                    "veya sorgu başarısız). MasaBulundu={MasaBulundu}",
+                    MasaBulundu);
+
+
+                // Yarım yüklenmiş menü gösterilmesin.
+                MenuYuklenemedi = true;
+
+                MasaBulundu = false;
+
+                MasaNo = "";
+
+                Urunler.Clear();
+
+
+                Response.StatusCode =
+                    StatusCodes.Status503ServiceUnavailable;
+            }
+        }
+
+
+        private void MenuyuYukle(Guid token)
         {
             string? connectionString =
                 _configuration.GetConnectionString("RestoranProje");

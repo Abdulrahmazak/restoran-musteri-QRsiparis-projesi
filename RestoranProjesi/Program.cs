@@ -67,6 +67,15 @@ builder.WebHost.ConfigureKestrel(options =>
 
 var app = builder.Build();
 
+// TÜM ortamlarda (Development dahil) yakalanmayan hatalar /Error
+// sayfasına yönlenir; müşterinin telefonunda yığın izi, SQL metni,
+// dosya yolu veya sunucu adı görünmez. Hata ayrıntısı yalnızca
+// sunucu loglarına yazılır (ExceptionHandlerMiddleware loglar).
+// Not: Development'ta .NET otomatik olarak DeveloperExceptionPage
+// ekler; bu middleware ondan SONRA (içte) çalıştığı için hatayı
+// önce o yakalar ve geliştirici sayfasına ulaşmaz.
+app.UseExceptionHandler("/Error");
+
 app.UseStaticFiles();
 
 app.UseRouting();
