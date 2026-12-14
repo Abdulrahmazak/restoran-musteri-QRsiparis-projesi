@@ -1261,8 +1261,13 @@
 
         <!-- MESAJ -->
 
+        @* role="status" + aria-live="polite": ekran okuyucu kısa
+           mesajları ("... sepete eklendi.", sipariş sonucu) okur.
+           Görünüş ve davranış değişmez. *@
         <div id="mesaj"
-             class="mesaj">
+             class="mesaj"
+             role="status"
+             aria-live="polite">
         </div>
 
 
