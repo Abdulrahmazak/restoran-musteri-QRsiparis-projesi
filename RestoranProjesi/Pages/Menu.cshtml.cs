@@ -333,8 +333,12 @@ namespace RestoranProjesi.Pages
         //      eklenir (ve kapanışı engeller) ya da kapanıştan
         //      SONRA "oturum yok" cevabı alır. Kapalı oturuma
         //      sipariş düşmez.
+        //   3b. Aynı istek kimliğiyle (aynı sipariş denemesi) daha
+        //      önce kayıt açıldıysa yeni kayıt AÇILMAZ; ilk seferki
+        //      başarı cevabı (aynı sipariş id ve tutar) döner.
         //   4. Tüm ürünler TEK sorguyla doğrulanır.
-        //   5. Sipariş başlığı + detaylar eklenir, COMMIT.
+        //   5. Sipariş başlığı (istek kimliğiyle) + detaylar
+        //      eklenir, COMMIT.
 
         public async Task<IActionResult> OnPostSiparisGonderAsync(
             Guid token,
@@ -358,7 +362,8 @@ namespace RestoranProjesi.Pages
                     SepetiDogrulaVeBirlestir(
                         request,
                         out List<SepetUrun> sepet,
-                        out string? siparisNotu);
+                        out string? siparisNotu,
+                        out Guid istekKimligi);
 
 
                 if (dogrulamaHatasi != null)
@@ -461,6 +466,35 @@ namespace RestoranProjesi.Pages
                         return Basarisiz(
                             "Bu masa için açık bir oturum bulunamadı. " +
                             "Lütfen garsonunuza haber verin.");
+                    }
+
+
+                    // =============================================
+                    // 5b. AYNI DENEME DAHA ÖNCE KAYDEDİLDİ Mİ?
+                    // =============================================
+                    // Oturum kilidi alındıktan SONRA bakılır: aynı
+                    // masanın eşzamanlı istekleri kilitte sıraya
+                    // girer, ikincisi birincinin COMMIT ettiği
+                    // satırı burada görür. Fiyat/stok kontrolünden
+                    // ÖNCE bakılır: ilk deneme kaydedildiyse, arada
+                    // menü değişmiş olsa bile cevap aynı kalır.
+
+                    OncekiSiparis? onceki =
+                        await IstekKimligiIleSiparisBulAsync(
+                            baglanti,
+                            transaction,
+                            istekKimligi);
+
+
+                    if (onceki != null)
+                    {
+                        // Hiçbir şey yazılmadı; yalnızca kilit bırakılır.
+                        await transaction.CommitAsync();
+
+                        return OncekiSiparisCevabi(
+                            onceki,
+                            masaId.Value,
+                            oturumId.Value);
                     }
 
 
@@ -575,7 +609,8 @@ namespace RestoranProjesi.Pages
                             transaction,
                             oturumId.Value,
                             toplamTutar,
-                            siparisNotu);
+                            siparisNotu,
+                            istekKimligi);
 
 
                     // =============================================
@@ -608,15 +643,52 @@ namespace RestoranProjesi.Pages
                         toplamTutar);
 
 
-                    return new JsonResult(
-                        new
-                        {
-                            basarili = true,
-                            mesaj =
-                                "Siparişiniz garsonun onayına gönderildi.",
-                            siparisId = siparisId.Value
-                        }
-                    );
+                    return Basarili(
+                        siparisId.Value,
+                        toplamTutar);
+                }
+                catch (SqlException ex) when (IstekKimligiCakismasi(ex))
+                {
+                    // ---------------------------------------------
+                    // GÜVENLİK AĞI: UX_siparisler_istek_kimligi
+                    // ---------------------------------------------
+                    // 5b'deki kontrol oturum kilidi altında yapıldığı
+                    // için normalde buraya gelinmez. Yine de aynı
+                    // kimlik araya girip kaydedildiyse benzersiz
+                    // indeks ikinci INSERT'i reddeder (2601/2627);
+                    // bu deneme geri alınır ve kayıtlı sipariş
+                    // 5b'deki gibi cevaplanır.
+                    await GuvenliGeriAlAsync(transaction);
+
+
+                    OncekiSiparis? onceki =
+                        await IstekKimligiIleSiparisBulAsync(
+                            baglanti,
+                            null,
+                            istekKimligi);
+
+
+                    if (onceki == null)
+                    {
+                        // Çakışan satır bu arada görünmez olduysa
+                        // (beklenmez) genel hata yoluna düşülür.
+                        throw;
+                    }
+
+
+                    _logger.LogWarning(
+                        "QR siparişi: istek kimliği benzersiz indekste " +
+                        "çakıştı, yeni kayıt açılmadı. MasaId={MasaId} " +
+                        "OturumId={OturumId} SiparisId={SiparisId}",
+                        masaId,
+                        oturumId,
+                        onceki.SiparisId);
+
+
+                    return OncekiSiparisCevabi(
+                        onceki,
+                        masaId ?? 0,
+                        oturumId ?? 0);
                 }
                 catch
                 {
@@ -671,6 +743,18 @@ namespace RestoranProjesi.Pages
                         ex.Number);
                 }
 
+
+                // 207 = "Invalid column name". Yeni web sürümü,
+                // Database/web_istek_kimligi.sql çalıştırılmadan
+                // başlatıldıysa TÜM QR siparişleri bu hatayı alır.
+                if (ex.Number == 207)
+                {
+                    _logger.LogError(
+                        "QR siparişi: veritabanında beklenen bir kolon " +
+                        "yok (SQL 207). siparisler.istek_kimligi için " +
+                        "Database/web_istek_kimligi.sql çalıştırıldı mı?");
+                }
+
                 // SQL metni, tablo/sütun adı veya hata detayı
                 // müşteriye ASLA gönderilmez.
                 return Basarisiz(GenelHataMesaji);
@@ -696,17 +780,21 @@ namespace RestoranProjesi.Pages
         // =========================================================
         // Hata varsa müşteriye gösterilecek Türkçe mesajı döner,
         // yoksa null. Başarılı olursa:
-        //   sepet       : aynı UrunId satırları birleştirilmiş sepet
-        //   siparisNotu : kırpılmış sipariş notu (boşsa null)
+        //   sepet        : aynı UrunId satırları birleştirilmiş sepet
+        //   siparisNotu  : kırpılmış sipariş notu (boşsa null)
+        //   istekKimligi : sipariş denemesinin kimliği (boş olamaz)
 
         private string? SepetiDogrulaVeBirlestir(
             SiparisGonderRequest? request,
             out List<SepetUrun> sepet,
-            out string? siparisNotu)
+            out string? siparisNotu,
+            out Guid istekKimligi)
         {
             sepet = new List<SepetUrun>();
 
             siparisNotu = null;
+
+            istekKimligi = Guid.Empty;
 
 
             // Gövde okunamadıysa (bozuk JSON, sayı taşması vb.)
@@ -715,6 +803,22 @@ namespace RestoranProjesi.Pages
             {
                 return "Sipariş bilgileri okunamadı. " +
                        "Lütfen sayfayı yenileyip tekrar deneyin.";
+            }
+
+
+            // İstek kimliği zorunludur. Güncel sayfa her denemede
+            // gönderir; yoksa bu sürümden önce açılmış (eski) bir
+            // sayfadır veya bozuk bir istemcidir. Kimliksiz sipariş
+            // tekrar korumasından geçemeyeceği için EKLENMEZ.
+            // Guid.Empty de reddedilir: tüm istemciler için aynı
+            // olacağından gerçek bir deneme kimliği değildir.
+            if (string.IsNullOrWhiteSpace(request.IstekKimligi) ||
+                !Guid.TryParse(request.IstekKimligi, out istekKimligi) ||
+                istekKimligi == Guid.Empty)
+            {
+                istekKimligi = Guid.Empty;
+
+                return EskiSayfaMesaji;
             }
 
 
@@ -885,6 +989,13 @@ namespace RestoranProjesi.Pages
             "Siparişiniz gönderilemedi. Lütfen tekrar deneyin " +
             "veya garsonunuza haber verin.";
 
+        // Aynı istek kimliği BAŞKA (ör. kapanıp yeniden açılmış) bir
+        // masa oturumunda kayıtlıysa. Sayfa yenilenince sepet boşalır
+        // ve sonraki denemeler yeni kimlikle gönderilir.
+        private const string BaskaOturumdaKayitliMesaji =
+            "Bu sipariş daha önce gönderilmiş. Yeni bir sipariş için " +
+            "lütfen sayfayı yenileyin.";
+
         private static JsonResult Basarisiz(string mesaj)
         {
             return new JsonResult(
@@ -894,6 +1005,143 @@ namespace RestoranProjesi.Pages
                     mesaj = mesaj
                 }
             );
+        }
+
+
+        // İlk kayıtta ve aynı denemenin tekrarında AYNI cevap döner.
+        private static JsonResult Basarili(
+            int siparisId,
+            decimal toplamTutar)
+        {
+            return new JsonResult(
+                new
+                {
+                    basarili = true,
+                    mesaj =
+                        "Siparişiniz garsonun onayına gönderildi.",
+                    siparisId = siparisId,
+                    toplamTutar = toplamTutar
+                }
+            );
+        }
+
+
+        // =========================================================
+        // YARDIMCI: DAHA ÖNCE KAYDEDİLMİŞ DENEMEYİ CEVAPLA
+        // =========================================================
+        // Aynı oturum  → ilk seferki başarı cevabı (aynı sipariş id
+        //                ve tutar); yeni kayıt AÇILMAZ.
+        // Başka oturum → kayıt açılamaz (benzersiz indeks), müşteriye
+        //                BaskaOturumdaKayitliMesaji gösterilir.
+
+        private JsonResult OncekiSiparisCevabi(
+            OncekiSiparis onceki,
+            int masaId,
+            int oturumId)
+        {
+            if (onceki.OturumId != oturumId)
+            {
+                _logger.LogWarning(
+                    "QR siparişi reddedildi: istek kimliği başka bir " +
+                    "oturumdaki siparişe ait. MasaId={MasaId} " +
+                    "OturumId={OturumId} KayitliOturumId={KayitliOturumId} " +
+                    "KayitliSiparisId={KayitliSiparisId}",
+                    masaId,
+                    oturumId,
+                    onceki.OturumId,
+                    onceki.SiparisId);
+
+                return Basarisiz(BaskaOturumdaKayitliMesaji);
+            }
+
+
+            _logger.LogInformation(
+                "QR siparişi tekrar gönderildi; yeni kayıt açılmadı, " +
+                "mevcut sipariş döndürüldü. MasaId={MasaId} " +
+                "OturumId={OturumId} SiparisId={SiparisId} " +
+                "ToplamTutar={ToplamTutar}",
+                masaId,
+                oturumId,
+                onceki.SiparisId,
+                onceki.ToplamTutar);
+
+
+            return Basarili(
+                onceki.SiparisId,
+                onceki.ToplamTutar);
+        }
+
+
+        // =========================================================
+        // YARDIMCI: İSTEK KİMLİĞİ → KAYITLI SİPARİŞ
+        // =========================================================
+        // UX_siparisler_istek_kimligi (filtreli, benzersiz) ile
+        // aranır; en fazla bir satır döner. transaction null ise
+        // (geri alma sonrası) transaction dışında çalışır.
+
+        private static async Task<OncekiSiparis?> IstekKimligiIleSiparisBulAsync(
+            SqlConnection baglanti,
+            SqlTransaction? transaction,
+            Guid istekKimligi)
+        {
+            const string sorgu = @"
+                SELECT
+                    siparis_id,
+                    oturum_id,
+                    toplam_tutar
+                FROM siparisler
+                WHERE istek_kimligi = @istekKimligi";
+
+
+            await using SqlCommand komut =
+                new SqlCommand(sorgu, baglanti, transaction);
+
+
+            komut.Parameters.Add(
+                "@istekKimligi",
+                SqlDbType.UniqueIdentifier
+            ).Value = istekKimligi;
+
+
+            await using SqlDataReader okuyucu =
+                await komut.ExecuteReaderAsync();
+
+
+            if (!await okuyucu.ReadAsync())
+            {
+                return null;
+            }
+
+
+            return new OncekiSiparis(
+                Convert.ToInt32(okuyucu["siparis_id"]),
+                Convert.ToInt32(okuyucu["oturum_id"]),
+                Convert.ToDecimal(okuyucu["toplam_tutar"]));
+        }
+
+
+        // =========================================================
+        // YARDIMCI: İSTEK KİMLİĞİ BENZERSİZLİK İHLALİ Mİ?
+        // =========================================================
+        // 2601: benzersiz indeks, 2627: benzersiz kısıt.
+        // Yalnızca UX_siparisler_istek_kimligi ihlali sayılır; başka
+        // bir benzersizlik hatası normal hata yolundan geçer. Mesaj
+        // yalnızca indeks adı ve GUID içerir, müşteri metni içermez.
+
+        private static bool IstekKimligiCakismasi(SqlException ex)
+        {
+            foreach (SqlError hata in ex.Errors)
+            {
+                if ((hata.Number == 2601 || hata.Number == 2627) &&
+                    hata.Message.Contains(
+                        "UX_siparisler_istek_kimligi",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
 
@@ -1107,7 +1355,8 @@ namespace RestoranProjesi.Pages
             SqlTransaction transaction,
             int oturumId,
             decimal toplamTutar,
-            string? not)
+            string? not,
+            Guid istekKimligi)
         {
             const string sorgu = @"
                 INSERT INTO siparisler
@@ -1119,7 +1368,8 @@ namespace RestoranProjesi.Pages
                     durum,
                     toplam_tutar,
                     notlar,
-                    onay_tarihi
+                    onay_tarihi,
+                    istek_kimligi
                 )
                 OUTPUT INSERTED.siparis_id
                 VALUES
@@ -1131,7 +1381,8 @@ namespace RestoranProjesi.Pages
                     @durum,
                     @toplamTutar,
                     @notlar,
-                    NULL
+                    NULL,
+                    @istekKimligi
                 )";
 
 
@@ -1175,6 +1426,12 @@ namespace RestoranProjesi.Pages
                 string.IsNullOrWhiteSpace(not)
                     ? DBNull.Value
                     : not;
+
+
+            komut.Parameters.Add(
+                "@istekKimligi",
+                SqlDbType.UniqueIdentifier
+            ).Value = istekKimligi;
 
 
             object? sonuc =
@@ -1307,6 +1564,13 @@ namespace RestoranProjesi.Pages
             decimal Fiyat,
             bool Stokta,
             bool Aktif);
+
+
+        // Aynı istek kimliğiyle daha önce kaydedilmiş sipariş.
+        private sealed record OncekiSiparis(
+            int SiparisId,
+            int OturumId,
+            decimal ToplamTutar);
     }
 
 
@@ -1319,6 +1583,13 @@ namespace RestoranProjesi.Pages
         public List<SepetUrun> Sepet { get; set; } = new();
 
         public string Not { get; set; } = "";
+
+        // Sipariş DENEMESİ başına istemcinin ürettiği rastgele GUID
+        // (JSON'da metin: "istekKimligi"). Ağ hatasından sonra aynı
+        // deneme aynı kimlikle tekrar gönderilir; sunucu ikinci kez
+        // kayıt açmaz. Zorunludur: eksik veya geçersizse sipariş
+        // EskiSayfaMesaji ile reddedilir.
+        public string? IstekKimligi { get; set; }
     }
 
 

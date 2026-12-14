@@ -1279,12 +1279,46 @@
                     @(Model.AktifOturumVar ? "true" : "false");
 
 
+                // Sipariş isteği yoldayken true. Bu sürede buton
+                // kapalı kalır, sepet ve not değiştirilemez.
+                let gonderiliyor = false;
+
+
+                // SİPARİŞ DENEMESİ KİMLİĞİ (tekrar koruması)
+                // Bir deneme = aynı sepet + aynı not. Ağ hatasından
+                // sonra AYNI içerik tekrar gönderilirse aynı kimlik
+                // kullanılır; sunucu ikinci kez kayıt açmaz. Başarılı
+                // siparişten sonra veya sepet/not değişince yeni
+                // kimlik üretilir.
+                let istekKimligi = null;
+
+                let istekIcerigi = null;
+
+
                 /* =================================================
                    ÜRÜN EKLE
                 ================================================= */
 
+                // Sipariş yoldayken sepet değişirse, başarı cevabında
+                // sepet temizlenirken yeni eklenen ürün de kaybolurdu.
+                function gonderimSurerkenEngelle()
+                {
+                    if (!gonderiliyor)
+                        return false;
+
+                    mesajGoster(
+                        "Siparişiniz gönderiliyor, lütfen bekleyin."
+                    );
+
+                    return true;
+                }
+
+
                 function sepeteEkle(id, ad, fiyat)
                 {
+
+                    if (gonderimSurerkenEngelle())
+                        return;
 
                     let mevcut =
                         sepet.find(x => x.urunId === id);
@@ -1322,6 +1356,8 @@
 
                 function adetArtir(id)
                 {
+                    if (gonderimSurerkenEngelle())
+                        return;
                     let urun =
                         sepet.find(x => x.urunId === id);
                     if (urun)
@@ -1338,6 +1374,8 @@
 
                 function adetAzalt(id)
                 {
+                    if (gonderimSurerkenEngelle())
+                        return;
                     let urun =
                         sepet.find(x => x.urunId === id);
                     if (!urun)
@@ -1504,7 +1542,7 @@
 
 
                     siparisBtn.disabled =
-                        !oturumAcik;
+                        !oturumAcik || gonderiliyor;
 
                 }
 
@@ -1856,7 +1894,12 @@
                 async function siparisGonder()
                 {
 
-                    if (sepet.length === 0 || !oturumAcik)
+                    // Çift dokunma / yolda bekleyen istek: hiçbir şey
+                    // yapma. (Buton aşağıda HEMEN, ilk await'ten önce
+                    // kapatılır; bu kontrol ek güvencedir.)
+                    if (gonderiliyor ||
+                        sepet.length === 0 ||
+                        !oturumAcik)
                         return;
 
 
@@ -1865,49 +1908,70 @@
                             "siparisBtn"
                         );
 
+                    let notAlani =
+                        document.getElementById(
+                            "siparisNotu"
+                        );
+
+
+                    gonderiliyor = true;
 
                     buton.disabled =
                         true;
 
-
                     buton.innerText =
                         "Gönderiliyor...";
 
-
-                    let not =
-                        document
-                            .getElementById(
-                                "siparisNotu"
-                            )
-                            .value;
-
-
-                    let token =
-                        new URLSearchParams(
-                            window.location.search
-                        ).get("token");
-
-
-                    if (!token)
-                    {
-
-                        mesajGoster(
-                            "QR token bulunamadı."
-                        );
-
-
-                        buton.disabled = false;
-
-                        buton.innerText =
-                            "Sipariş Gönder";
-
-                        return;
-
-                    }
+                    notAlani.readOnly =
+                        true;
 
 
                     try
                     {
+
+                        let token =
+                            new URLSearchParams(
+                                window.location.search
+                            ).get("token");
+
+
+                        if (!token)
+                        {
+                            mesajGoster(
+                                "QR token bulunamadı."
+                            );
+
+                            return;
+                        }
+
+
+                        // Yalnızca gereken alanlar, JSON SAYI olarak
+                        // (biçimli metin değil). fiyat: menüde
+                        // gösterilen birim fiyat.
+                        let icerik = {
+                            sepet: sepet.map(x => ({
+                                urunId: x.urunId,
+                                adet: x.adet,
+                                fiyat: x.fiyat
+                            })),
+                            not: notAlani.value
+                        };
+
+
+                        // Aynı içerik = aynı deneme = aynı kimlik.
+                        // İçerik değiştiyse (veya ilk gönderimse)
+                        // yeni deneme, yeni kimlik.
+                        let icerikMetni =
+                            JSON.stringify(icerik);
+
+                        if (istekKimligi === null ||
+                            icerikMetni !== istekIcerigi)
+                        {
+                            istekKimligi = yeniIstekKimligi();
+
+                            istekIcerigi = icerikMetni;
+                        }
+
 
                         let cevap =
                             await fetch(
@@ -1924,19 +1988,30 @@
 
                                     body:
                                         JSON.stringify({
-                                            // Yalnızca gereken alanlar,
-                                            // JSON SAYI olarak (biçimli
-                                            // metin değil). fiyat: menüde
-                                            // gösterilen birim fiyat.
-                                            sepet: sepet.map(x => ({
-                                                urunId: x.urunId,
-                                                adet: x.adet,
-                                                fiyat: x.fiyat
-                                            })),
-                                            not: not
+                                            sepet: icerik.sepet,
+                                            not: icerik.not,
+                                            istekKimligi: istekKimligi
                                         })
                                 }
                             );
+
+
+                        // 429: çok sık istek. Sunucu kısa bir Türkçe
+                        // mesaj döner; kimlik KORUNUR (kayıt açılmadı,
+                        // biraz sonra aynı deneme tekrar gönderilebilir).
+                        if (cevap.status === 429)
+                        {
+                            let limitCevabi =
+                                await cevap.json().catch(() => null);
+
+                            mesajGoster(
+                                (limitCevabi && limitCevabi.mesaj) ||
+                                "Çok fazla istek gönderildi. Lütfen biraz bekleyip tekrar deneyin.",
+                                8000
+                            );
+
+                            return;
+                        }
 
 
                         if (!cevap.ok)
@@ -1954,14 +2029,17 @@
                         if (sonuc.basarili)
                         {
 
+                            // Deneme tamamlandı: sonraki sipariş
+                            // yeni kimlikle gönderilir.
+                            istekKimligi = null;
+
+                            istekIcerigi = null;
+
+
                             sepet = [];
 
 
-                            document
-                                .getElementById(
-                                    "siparisNotu"
-                                )
-                                .value = "";
+                            notAlani.value = "";
 
 
                             sepetGuncelle();
@@ -1991,6 +2069,10 @@
                     catch (hata)
                     {
 
+                        // Cevap alınamadı: sipariş kaydedilmiş de
+                        // olabilir, kaydedilmemiş de. Kimlik KORUNUR;
+                        // aynı sepet tekrar gönderilirse sunucu
+                        // ikinci kez kayıt açmaz.
                         console.error(
                             "Sipariş hatası:",
                             hata
@@ -2002,15 +2084,54 @@
                         );
 
                     }
+                    finally
+                    {
+
+                        gonderiliyor = false;
+
+                        notAlani.readOnly =
+                            false;
+
+                        buton.disabled =
+                            sepet.length === 0 || !oturumAcik;
+
+                        buton.innerText =
+                            "Sipariş Gönder";
+
+                    }
+
+                }
 
 
-                    buton.disabled =
-                        sepet.length === 0 || !oturumAcik;
+                /* =================================================
+                   İSTEK KİMLİĞİ (rastgele GUID, sürüm 4)
+                   crypto.randomUUID() yalnızca HTTPS'te (güvenli
+                   bağlamda) vardır; menü yerel ağda düz HTTP ile
+                   açıldığı için getRandomValues kullanılır (o her
+                   bağlamda vardır).
+                ================================================= */
 
+                function yeniIstekKimligi()
+                {
+                    let b = new Uint8Array(16);
 
-                    buton.innerText =
-                        "Sipariş Gönder";
+                    crypto.getRandomValues(b);
 
+                    // RFC 4122: sürüm 4, varyant 10xx
+                    b[6] = (b[6] & 0x0f) | 0x40;
+                    b[8] = (b[8] & 0x3f) | 0x80;
+
+                    let h =
+                        Array.from(
+                            b,
+                            x => x.toString(16).padStart(2, "0")
+                        ).join("");
+
+                    return h.substring(0, 8) + "-" +
+                        h.substring(8, 12) + "-" +
+                        h.substring(12, 16) + "-" +
+                        h.substring(16, 20) + "-" +
+                        h.substring(20);
                 }
 
 
