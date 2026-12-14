@@ -27,4 +27,24 @@
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!--
+      Yayın (dotnet publish) dışlamaları. Derleme ve geliştirme
+      ortamındaki "dotnet run" bundan ETKİLENMEZ.
+
+      appsettings.Local.json: makineye özel ayar (git'e girmez).
+        Geliştirme makinesindeki dosya yayın klasörüne kopyalanıp
+        canlı makinedeki dosyanın üzerine yazmasın. Canlı ortamın
+        Local.json'u yayın klasöründe elle oluşturulur ve
+        güncellemelerde korunur (bkz. README.md).
+
+      wwwroot\UrunResimleri: ürün resimleri yayına anlık kopya olarak
+        girmesin. Canlı ortamda resimler "UrunResimleri:Klasor"
+        ayarındaki klasörden sunulur (bkz.
+        Resimler/UrunResimleriKlasoru.cs).
+    -->
+    <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
+    <Content Update="wwwroot\UrunResimleri\**" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>
