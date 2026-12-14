@@ -947,8 +947,10 @@
 
             <div class="kategori-bar">
 
+                <!-- Tıklamalar <script> içindeki olay dinleyicisiyle
+                     yakalanır; veritabanı metni JS koduna yazılmaz. -->
                 <button class="kategori-btn aktif"
-                        onclick="kategoriSec('Tümü', this)">
+                        data-tumu="true">
 
                     Tümü
 
@@ -958,7 +960,7 @@
                 @foreach (var kategori in kategoriler)
                 {
                     <button class="kategori-btn"
-                            onclick="kategoriSec('@Html.Raw(kategori.Key.Replace("'", "\\'"))', this)">
+                            data-kategori="@kategori.Key">
 
                         @kategori.Key
 
@@ -1056,14 +1058,14 @@
                                         }
 
 
+                                        @* Değerler data-* özniteliklerinde,
+                                           Razor tarafından HTML-encode edilmiş
+                                           olarak durur; fiyat kültürden bağımsız
+                                           (nokta ondalık) yazılır. *@
                                         <button class="ekle-btn"
-                                                onclick="sepeteEkle(
-                                            @urun.UrunId,
-                                            '@Html.Raw(urun.UrunAdi.Replace("'", "\\'"))',
-                                            @urun.Fiyat.ToString(
-                                                System.Globalization.CultureInfo.InvariantCulture
-                                            )
-                                            )">
+                                                data-urun-id="@urun.UrunId"
+                                                data-urun-adi="@urun.UrunAdi"
+                                                data-fiyat="@urun.Fiyat.ToString(System.Globalization.CultureInfo.InvariantCulture)">
 
                                             + Sepete Ekle
 
@@ -1410,7 +1412,8 @@
 
                                     <button
                                         class="adet-btn"
-                                        onclick="adetAzalt(${urun.urunId})">
+                                        data-islem="azalt"
+                                        data-urun-id="${Number(urun.urunId)}">
 
                                         −
 
@@ -1424,7 +1427,8 @@
 
                                     <button
                                         class="adet-btn"
-                                        onclick="adetArtir(${urun.urunId})">
+                                        data-islem="artir"
+                                        data-urun-id="${Number(urun.urunId)}">
 
                                         +
 
@@ -1659,7 +1663,8 @@
                         .value = "";
 
 
-                    if (kategori === "Tümü")
+                    // null = "Tümü" butonu
+                    if (kategori === null)
                     {
 
                         kategoriler.forEach(
@@ -1964,6 +1969,78 @@
                         .replaceAll("'", "&#039;");
 
                 }
+
+
+                /* =================================================
+                   OLAY DİNLEYİCİLERİ
+                   Butonlardaki değerler data-* özniteliklerinden
+                   okunur (inline onclick + metin birleştirme yok);
+                   ürün/kategori adında ' " \ < > olsa da sayfa
+                   bozulmaz ve kod çalıştırılamaz.
+                ================================================= */
+
+                document
+                    .querySelector(".kategori-bar")
+                    .addEventListener(
+                        "click",
+                        function (olay)
+                        {
+                            let buton =
+                                olay.target.closest(".kategori-btn");
+
+                            if (!buton)
+                                return;
+
+                            kategoriSec(
+                                buton.hasAttribute("data-tumu")
+                                    ? null
+                                    : buton.dataset.kategori,
+                                buton);
+                        }
+                    );
+
+
+                document
+                    .getElementById("urunAlani")
+                    .addEventListener(
+                        "click",
+                        function (olay)
+                        {
+                            let buton =
+                                olay.target.closest(".ekle-btn");
+
+                            if (!buton)
+                                return;
+
+                            sepeteEkle(
+                                Number(buton.dataset.urunId),
+                                buton.dataset.urunAdi,
+                                Number(buton.dataset.fiyat));
+                        }
+                    );
+
+
+                document
+                    .getElementById("sepetListesi")
+                    .addEventListener(
+                        "click",
+                        function (olay)
+                        {
+                            let buton =
+                                olay.target.closest(".adet-btn");
+
+                            if (!buton)
+                                return;
+
+                            let id =
+                                Number(buton.dataset.urunId);
+
+                            if (buton.dataset.islem === "azalt")
+                                adetAzalt(id);
+                            else if (buton.dataset.islem === "artir")
+                                adetArtir(id);
+                        }
+                    );
 
 
                 /* =================================================
