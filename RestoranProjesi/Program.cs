@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration.Json;
 using RestoranProjesi.Guvenlik;
+using RestoranProjesi.Resimler;
 using RestoranProjesi.Yonetim;
 using System.Net;
 using System.Text.Json.Serialization;
@@ -115,6 +116,11 @@ if (httpsZorunlu)
             musteriUcu.UseHttpsRedirection();
         });
 }
+
+// appsettings → "UrunResimleri:Klasor" doluysa /UrunResimleri/...
+// o klasörden sunulur (bkz. Resimler/UrunResimleriKlasoru.cs);
+// boşsa hiçbir şey eklenmez ve aşağıdaki wwwroot sunumu geçerlidir.
+app.UseUrunResimleriKlasoru();
 
 app.UseStaticFiles();
 
