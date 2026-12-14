@@ -76,6 +76,24 @@
             margin-top: 10px;
         }
 
+        .ayar-hatasi {
+            max-width: 800px;
+
+            margin: 30px auto;
+
+            padding: 20px;
+
+            border: 1px solid #e0a800;
+
+            border-radius: 12px;
+
+            background: #fff8e1;
+
+            color: #5c4400;
+
+            line-height: 1.6;
+        }
+
     </style>
 
 </head>
@@ -84,12 +102,19 @@
 
     <h1>Restoran Masa QR Kodları</h1>
 
+    @if (Model.AyarHatasi != null)
+    {
+        <div class="ayar-hatasi">
+            @Model.AyarHatasi
+        </div>
+    }
+
     <div class="qr-container">
 
         @foreach (var masa in Model.Masalar)
         {
             string url =
-                $"http://192.168.1.110:5000/Menu?token={masa.QRToken}";
+                Model.MenuLinki(masa.QRToken);
 
             QRCodeGenerator qrGenerator =
                 new QRCodeGenerator();

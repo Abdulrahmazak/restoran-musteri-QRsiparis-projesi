@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient;
+using RestoranProjesi.Yonetim;
 
 namespace RestoranProjesi.Pages
 {
+    // Yalnızca yönetim ucundan (127.0.0.1:<AdminPort>) açılır.
+    [YalnizcaYonetimUcNoktasi]
     public class UrunYonetimiModel : PageModel
     {
         private readonly IConfiguration _configuration;
