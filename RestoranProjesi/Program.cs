@@ -1,7 +1,51 @@
+using Microsoft.Extensions.Configuration.Json;
 using RestoranProjesi.Yonetim;
 using System.Net;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Makineye özel ayarlar: appsettings.Local.json (git'e girmez,
+// bkz. README.md). Dosya yoksa sorun değil; değişince yeniden okunur.
+// appsettings.json ve appsettings.{Environment}.json'dan HEMEN SONRA
+// yer alır ve onların üzerine yazar; ortam değişkenleri ve komut
+// satırı argümanları ise yine bu dosyanın da üzerine yazar.
+builder.Configuration.AddJsonFile(
+    "appsettings.Local.json",
+    optional: true,
+    reloadOnChange: true);
+
+{
+    IList<IConfigurationSource> kaynaklar =
+        builder.Configuration.Sources;
+
+    IConfigurationSource yerelKaynak =
+        kaynaklar[^1];
+
+    string ortamDosyasi =
+        $"appsettings.{builder.Environment.EnvironmentName}.json";
+
+    int ortamDosyasiSirasi = -1;
+
+    for (int i = 0; i < kaynaklar.Count - 1; i++)
+    {
+        if (kaynaklar[i] is JsonConfigurationSource json &&
+            string.Equals(
+                json.Path,
+                ortamDosyasi,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            ortamDosyasiSirasi = i;
+        }
+    }
+
+    // Bulunamazsa dosya en sonda kalır (yine de yüklenir).
+    if (ortamDosyasiSirasi >= 0)
+    {
+        kaynaklar.RemoveAt(kaynaklar.Count - 1);
+
+        kaynaklar.Insert(ortamDosyasiSirasi + 1, yerelKaynak);
+    }
+}
 
 // Port numaraları appsettings.json → "Endpoints" bölümünden gelir.
 UcNoktaAyarlari ucNoktalar =

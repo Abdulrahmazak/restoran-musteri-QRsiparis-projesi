@@ -12,3 +12,6 @@ publish/
 [Pp]ublish[Oo]utput/
 *.pubxml.user
 PublishProfiles/*.pubxml.user
+
+# Machine-specific settings (see README.md)
+appsettings.Local.json
