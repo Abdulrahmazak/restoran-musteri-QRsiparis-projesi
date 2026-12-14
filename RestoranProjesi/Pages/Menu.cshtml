@@ -1,0 +1,1945 @@
+﻿@page
+@model RestoranProjesi.Pages.MenuModel
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+    <title>Maison Doré | Menü</title>
+
+    <style>
+
+            * {
+                box-sizing: border-box;
+            }
+
+            html {
+                scroll-behavior: smooth;
+            }
+
+            body {
+                margin: 0;
+                background: #0a0908;
+                color: #f5efe3;
+                font-family: Arial, Helvetica, sans-serif;
+            }
+
+                body.panel-acik {
+                    overflow: hidden;
+                }
+
+            button,
+            input,
+            textarea {
+                font-family: inherit;
+            }
+
+            button {
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            /* =====================================================
+                       HERO
+                    ===================================================== */
+
+            .hero {
+                position: relative;
+                min-height: 420px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+                background: radial-gradient(circle at 50% 20%, #3a2b16 0%, transparent 35%), linear-gradient(180deg, #1c1710 0%, #0a0908 90%);
+            }
+
+                .hero::before {
+                    content: "";
+                    position: absolute;
+                    inset: 0;
+                    background: linear-gradient( 90deg, rgba(0,0,0,.75), rgba(0,0,0,.25), rgba(0,0,0,.75) );
+                }
+
+            .hero-dekor-1,
+            .hero-dekor-2 {
+                position: absolute;
+                border: 1px solid rgba(201,168,76,.18);
+                border-radius: 50%;
+            }
+
+            .hero-dekor-1 {
+                width: 420px;
+                height: 420px;
+                left: -220px;
+                top: -120px;
+            }
+
+            .hero-dekor-2 {
+                width: 500px;
+                height: 500px;
+                right: -250px;
+                bottom: -260px;
+            }
+
+            .hero-icerik {
+                position: relative;
+                z-index: 2;
+                width: 100%;
+                max-width: 900px;
+                padding: 55px 20px;
+                text-align: center;
+            }
+
+            .hero-logo {
+                width: 70px;
+                height: 70px;
+                margin: auto;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border: 1px solid #c9a84c;
+                border-radius: 50%;
+                background: rgba(201,168,76,.05);
+                color: #d9b45a;
+                font-size: 30px;
+                box-shadow: 0 0 40px rgba(201,168,76,.08);
+            }
+
+            .hero-baslik {
+                margin: 20px 0 5px;
+                font-family: Georgia, "Times New Roman", serif;
+                font-size: clamp(38px, 6vw, 68px);
+                font-weight: normal;
+                letter-spacing: 2px;
+                color: #f5ead2;
+            }
+
+            .hero-alt {
+                color: #b1a48f;
+                font-size: 11px;
+                letter-spacing: 6px;
+                text-transform: uppercase;
+            }
+
+            .hero-cizgi {
+                width: 80px;
+                height: 1px;
+                margin: 24px auto;
+                background: #c9a84c;
+            }
+
+            .masa-badge {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 10px 20px;
+                border: 1px solid #c9a84c;
+                border-radius: 30px;
+                background: rgba(201,168,76,.07);
+                color: #d7b55c;
+                font-size: 13px;
+                font-weight: bold;
+            }
+
+            .hero-aciklama {
+                max-width: 560px;
+                margin: 20px auto 0;
+                color: #928a7c;
+                font-size: 14px;
+                line-height: 1.7;
+            }
+
+
+            /* =====================================================
+                       ANA ALAN
+                    ===================================================== */
+
+            .ana {
+                width: 100%;
+                max-width: 1180px;
+                margin: auto;
+                padding: 35px 22px 130px;
+            }
+
+
+            /* =====================================================
+                       ÜST BAR
+                    ===================================================== */
+
+            .ust-bar {
+                position: sticky;
+                top: 0;
+                z-index: 30;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 20px;
+                padding: 12px 0;
+                background: linear-gradient( to bottom, rgba(10,9,8,.98), rgba(10,9,8,.88) );
+                backdrop-filter: blur(12px);
+            }
+
+            .arama-kutu {
+                flex: 1;
+                position: relative;
+            }
+
+            .arama {
+                width: 100%;
+                padding: 14px 18px 14px 45px;
+                border: 1px solid #302c25;
+                border-radius: 12px;
+                background: #14120f;
+                color: white;
+                outline: none;
+            }
+
+                .arama:focus {
+                    border-color: #c9a84c;
+                    box-shadow: 0 0 0 3px rgba(201,168,76,.08);
+                }
+
+                .arama::placeholder {
+                    color: #6e685e;
+                }
+
+            .arama-ikon {
+                position: absolute;
+                left: 16px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #9f9179;
+                pointer-events: none;
+            }
+
+            .bos-sonuc {
+                display: none;
+                padding: 50px 20px;
+                text-align: center;
+                color: #756e63;
+            }
+
+
+            /* =====================================================
+                       KATEGORİLER
+                    ===================================================== */
+
+            .kategori-bar {
+                display: flex;
+                gap: 9px;
+                overflow-x: auto;
+                padding: 15px 0 20px;
+                scrollbar-width: none;
+            }
+
+                .kategori-bar::-webkit-scrollbar {
+                    display: none;
+                }
+
+            .kategori-btn {
+                flex: 0 0 auto;
+                padding: 10px 17px;
+                border: 1px solid #38332b;
+                border-radius: 30px;
+                background: #15130f;
+                color: #aaa193;
+                cursor: pointer;
+                font-size: 12px;
+                transition: .2s;
+            }
+
+                .kategori-btn:hover {
+                    border-color: #c9a84c;
+                    color: #d6b35a;
+                }
+
+                .kategori-btn.aktif {
+                    background: #c9a84c;
+                    border-color: #c9a84c;
+                    color: #111;
+                    font-weight: bold;
+                }
+
+
+            /* =====================================================
+                       KATEGORİ BÖLÜMÜ
+                    ===================================================== */
+
+            .kategori {
+                margin-top: 34px;
+                scroll-margin-top: 85px;
+            }
+
+                .kategori.gizli {
+                    display: none;
+                }
+
+            .kategori-baslik {
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                margin-bottom: 16px;
+            }
+
+                .kategori-baslik h2 {
+                    margin: 0;
+                    font-family: Georgia, serif;
+                    font-size: 27px;
+                    font-weight: normal;
+                    white-space: nowrap;
+                    color: #d5ae51;
+                }
+
+            .kategori-cizgi {
+                height: 1px;
+                flex: 1;
+                background: linear-gradient( to right, #3a352c, transparent );
+            }
+
+
+            /* =====================================================
+                       GRID
+                    ===================================================== */
+
+            .urun-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 18px;
+            }
+
+
+            /* =====================================================
+                       ÜRÜN KARTI
+                    ===================================================== */
+
+            .urun {
+                overflow: hidden;
+                border: 1px solid #29251f;
+                border-radius: 18px;
+                background: linear-gradient( 145deg, #1b1813, #12100e );
+                transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+            }
+
+                .urun:hover {
+                    transform: translateY(-4px);
+                    border-color: #5a4a29;
+                    box-shadow: 0 18px 35px rgba(0,0,0,.35);
+                }
+
+                .urun.gizli {
+                    display: none;
+                }
+
+
+            /* =====================================================
+                       ÜRÜN GÖRSELİ
+                    ===================================================== */
+
+            .urun-gorsel {
+                position: relative;
+                width: 100%;
+                aspect-ratio: 16 / 10;
+                overflow: hidden;
+                background: linear-gradient( 135deg, #2a241b, #17140f );
+            }
+
+                .urun-gorsel img {
+                    width: 100%;
+                    height: 100%;
+                    display: block;
+                    object-fit: cover;
+                    transition: transform .35s ease;
+                }
+
+            .urun:hover .urun-gorsel img {
+                transform: scale(1.05);
+            }
+
+            .gorsel-yok {
+                position: absolute;
+                inset: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #8f846f;
+                font-size: 40px;
+            }
+
+
+            /* =====================================================
+                       ÜRÜN GÖVDE
+                    ===================================================== */
+
+            .urun-govde {
+                padding: 17px;
+            }
+
+            .urun-baslik-satir {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 12px;
+            }
+
+            .urun-adi {
+                color: #f0e8da;
+                font-size: 18px;
+                font-weight: bold;
+                line-height: 1.3;
+            }
+
+            .urun-fiyat {
+                color: #d8b45a;
+                font-size: 16px;
+                font-weight: bold;
+                white-space: nowrap;
+            }
+
+            .urun-aciklama {
+                min-height: 40px;
+                margin-top: 8px;
+                color: #82796c;
+                font-size: 12px;
+                line-height: 1.6;
+            }
+
+
+            /* =====================================================
+                       ÜRÜN BUTONU
+                    ===================================================== */
+
+            .ekle-btn {
+                width: 100%;
+                margin-top: 15px;
+                padding: 12px;
+                border: 1px solid #a9872f;
+                border-radius: 10px;
+                background: linear-gradient( 135deg, rgba(201,168,76,.10), rgba(201,168,76,.02) );
+                color: #d4b35d;
+                cursor: pointer;
+                font-size: 13px;
+                font-weight: bold;
+                transition: .2s;
+            }
+
+                .ekle-btn:hover {
+                    background: #c9a84c;
+                    color: #111;
+                }
+
+                .ekle-btn:active {
+                    transform: scale(.98);
+                }
+
+
+            /* =====================================================
+                       FLOATING SEPET BUTONU
+                    ===================================================== */
+
+            .floating-sepet {
+                position: fixed;
+                right: 26px;
+                bottom: 25px;
+                z-index: 110;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 15px 20px;
+                border: none;
+                border-radius: 50px;
+                background: linear-gradient( 135deg, #d9b550, #af8b31 );
+                color: #111;
+                cursor: pointer;
+                font-weight: bold;
+                box-shadow: 0 15px 35px rgba(0,0,0,.4);
+                transition: .2s;
+            }
+
+                .floating-sepet:hover {
+                    transform: translateY(-2px);
+                    filter: brightness(1.08);
+                }
+
+            .floating-sepet-sayi {
+                min-width: 23px;
+                height: 23px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 50%;
+                background: #17130b;
+                color: #f5d87a;
+                font-size: 11px;
+            }
+
+
+            /* =====================================================
+                       SEPET OVERLAY
+                    ===================================================== */
+
+            .sepet-overlay {
+                position: fixed;
+                inset: 0;
+                z-index: 200;
+                background: rgba(0,0,0,.62);
+                opacity: 0;
+                visibility: hidden;
+                transition: .25s;
+            }
+
+                .sepet-overlay.acik {
+                    opacity: 1;
+                    visibility: visible;
+                }
+
+
+            /* =====================================================
+                       SEPET PANEL
+                    ===================================================== */
+
+            .sepet-panel {
+                position: fixed;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 210;
+                width: min(430px, 100%);
+                display: flex;
+                flex-direction: column;
+                background: linear-gradient( 180deg, #1b1813, #0f0e0c );
+                border-left: 1px solid #4b3d20;
+                transform: translateX(100%);
+                transition: transform .3s ease;
+            }
+
+                .sepet-panel.acik {
+                    transform: translateX(0);
+                }
+
+
+            /* =====================================================
+                       SEPET HEADER
+                    ===================================================== */
+
+            .sepet-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 22px;
+                border-bottom: 1px solid #2c281f;
+            }
+
+            .sepet-baslik {
+                font-family: Georgia, serif;
+                font-size: 24px;
+                color: #e7c263;
+            }
+
+            .sepet-kapat {
+                width: 36px;
+                height: 36px;
+                border: 1px solid #3b352b;
+                border-radius: 50%;
+                background: #15130f;
+                color: #d0c4b0;
+                cursor: pointer;
+                font-size: 16px;
+            }
+
+
+            /* =====================================================
+                       SEPET GÖVDE
+                    ===================================================== */
+
+            .sepet-body {
+                flex: 1;
+                overflow-y: auto;
+                padding: 18px 22px;
+            }
+
+            .sepet-bos {
+                padding: 60px 20px;
+                text-align: center;
+                color: #777064;
+            }
+
+            .sepet-bos-icon {
+                font-size: 42px;
+                margin-bottom: 12px;
+            }
+
+            .sepet-urun {
+                display: flex;
+                justify-content: space-between;
+                gap: 15px;
+                padding: 15px 0;
+                border-bottom: 1px solid #2b271f;
+            }
+
+            .sepet-urun-sol {
+                min-width: 0;
+            }
+
+            .sepet-urun-adi {
+                color: #eee5d5;
+                font-size: 14px;
+                font-weight: bold;
+            }
+
+            .sepet-urun-fiyat {
+                margin-top: 5px;
+                color: #82796c;
+                font-size: 12px;
+            }
+
+            .adet-kontrol {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+            }
+
+            .adet-btn {
+                width: 30px;
+                height: 30px;
+                border: none;
+                border-radius: 50%;
+                background: #c9a84c;
+                color: #111;
+                font-size: 16px;
+                font-weight: bold;
+                cursor: pointer;
+            }
+
+            .adet-sayi {
+                min-width: 20px;
+                text-align: center;
+                font-weight: bold;
+            }
+
+
+            /* =====================================================
+                       NOT
+                    ===================================================== */
+
+            .siparis-notu {
+                width: 100%;
+                margin-top: 15px;
+                padding: 12px;
+                border: 1px solid #332d24;
+                border-radius: 10px;
+                outline: none;
+                resize: none;
+                background: #0b0a09;
+                color: white;
+                font-size: 12px;
+            }
+
+                .siparis-notu:focus {
+                    border-color: #c9a84c;
+                }
+
+
+            /* =====================================================
+                       SEPET FOOTER
+                    ===================================================== */
+
+            .sepet-footer {
+                padding: 20px 22px 22px;
+                border-top: 1px solid #2c281f;
+            }
+
+            .sepet-toplam {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 14px;
+            }
+
+                .sepet-toplam span {
+                    color: #9b9283;
+                }
+
+                .sepet-toplam strong {
+                    color: #e3bd56;
+                    font-size: 22px;
+                }
+
+            .siparis-btn {
+                width: 100%;
+                padding: 14px;
+                border: none;
+                border-radius: 10px;
+                background: linear-gradient( 135deg, #d8b550, #af8c34 );
+                color: #111;
+                font-weight: bold;
+                cursor: pointer;
+                font-size: 14px;
+            }
+
+                .siparis-btn:disabled {
+                    opacity: .4;
+                    cursor: not-allowed;
+                }
+
+
+            /* =====================================================
+                       MESAJ
+                    ===================================================== */
+
+            .mesaj {
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                z-index: 500;
+                transform: translateX(-50%) translateY(-20px);
+                width: calc(100% - 30px);
+                max-width: 450px;
+                padding: 14px 18px;
+                border-radius: 12px;
+                background: #c9a84c;
+                color: #111;
+                text-align: center;
+                font-size: 13px;
+                font-weight: bold;
+                opacity: 0;
+                pointer-events: none;
+                transition: .25s;
+            }
+
+                .mesaj.goster {
+                    opacity: 1;
+                    transform: translateX(-50%) translateY(0);
+                }
+
+
+            /* =====================================================
+                       MOBİL
+                    ===================================================== */
+
+            @@media (max-width: 760px) {
+
+                .hero {
+                    min-height: 360px;
+                }
+
+                .hero-baslik {
+                    font-size: 42px;
+                }
+
+                .ana {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                }
+
+                .ust-bar {
+                    top: 0;
+                }
+
+                .urun-grid {
+                    grid-template-columns: 1fr;
+                    gap: 14px;
+                }
+
+                .urun-gorsel {
+                    aspect-ratio: 16 / 9;
+                }
+
+                .floating-sepet {
+                    right: 16px;
+                    bottom: 18px;
+                    padding: 13px 17px;
+                }
+            }
+
+            @@media (max-width: 480px) {
+
+                .hero {
+                    min-height: 330px;
+                }
+
+                .hero-baslik {
+                    font-size: 34px;
+                    letter-spacing: 1px;
+                }
+
+                .hero-alt {
+                    letter-spacing: 4px;
+                }
+
+                .kategori-baslik h2 {
+                    font-size: 23px;
+                }
+
+                .urun-govde {
+                    padding: 14px;
+                }
+
+                .urun-adi {
+                    font-size: 16px;
+                }
+            }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    @if (!Model.MasaBulundu)
+    {
+        <div class="ana">
+
+            <div class="hero"
+                 style="margin:-35px -22px 0;">
+
+                <div class="hero-icerik">
+
+                    <div class="hero-logo">
+                        🍴
+                    </div>
+
+                    <h1 class="hero-baslik">
+                        Masa Bulunamadı
+                    </h1>
+
+                    <div class="hero-alt">
+                        MAISON DORÉ
+                    </div>
+
+                    <div class="hero-cizgi"></div>
+
+                    <div class="hero-aciklama">
+                        QR kod geçersiz veya masa şu anda aktif değil.
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+    }
+    else
+    {
+
+        <!-- =====================================================
+         HERO
+    ====================================================== -->
+
+        <section class="hero">
+
+            <div class="hero-dekor-1"></div>
+            <div class="hero-dekor-2"></div>
+
+            <div class="hero-icerik">
+
+                <div class="hero-logo">
+                    🍴
+                </div>
+
+                <h1 class="hero-baslik">
+                    Maison Doré
+                </h1>
+
+                <div class="hero-alt">
+                    RESTAURANT & CAFÉ
+                </div>
+
+                <div class="hero-cizgi"></div>
+
+                <div class="masa-badge">
+                    🪑 Masa @Model.MasaNo
+                </div>
+
+                <div class="hero-aciklama">
+                    Hoş geldiniz.
+                    Menümüzden dilediğiniz ürünleri seçebilir
+                    ve siparişinizi doğrudan masanızdan
+                    oluşturabilirsiniz.
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================================
+         ANA
+    ====================================================== -->
+
+        <main class="ana">
+
+
+            <!-- ÜST BAR -->
+
+            <div class="ust-bar">
+
+                <div class="arama-kutu">
+
+                    <span class="arama-ikon">
+                        🔎
+                    </span>
+
+                    <input id="arama"
+                           class="arama"
+                           type="text"
+                           placeholder="Menüde ara..."
+                           autocomplete="off" />
+
+                </div>
+
+            </div>
+
+
+            <!-- KATEGORİLER -->
+            @{
+                var kategoriler =
+                    Model.Urunler
+                        .GroupBy(x => x.KategoriAdi)
+                        .ToList();
+            }
+
+
+            <div class="kategori-bar">
+
+                <button class="kategori-btn aktif"
+                        onclick="kategoriSec('Tümü', this)">
+
+                    Tümü
+
+                </button>
+
+
+                @foreach (var kategori in kategoriler)
+                {
+                    <button class="kategori-btn"
+                            onclick="kategoriSec('@Html.Raw(kategori.Key.Replace("'", "\\'"))', this)">
+
+                        @kategori.Key
+
+                    </button>
+                }
+
+            </div>
+
+
+            <!-- ÜRÜNLER -->
+
+            <div id="urunAlani">
+
+                @foreach (var kategori in kategoriler)
+                {
+
+                    <section class="kategori"
+                             data-kategori="@kategori.Key">
+
+                        <div class="kategori-baslik">
+
+                            <h2>
+                                @kategori.Key
+                            </h2>
+
+                            <div class="kategori-cizgi"></div>
+
+                        </div>
+
+
+                        <div class="urun-grid">
+
+                            @foreach (var urun in kategori)
+                            {
+
+                                <article class="urun"
+                                         data-kategori="@kategori.Key"
+                                         data-urun="@urun.UrunAdi.ToLowerInvariant()">
+
+
+                                    <!-- GÖRSEL -->
+
+                                    <div class="urun-gorsel">
+
+                                        @if (!string.IsNullOrWhiteSpace(urun.ResimUrl))
+                                        {
+                                            <img src="@urun.ResimUrl"
+                                                 alt="@urun.UrunAdi"
+                                                 loading="lazy"
+                                                 onerror="this.style.display='none'; this.parentElement.querySelector('.gorsel-yok').style.display='flex';" />
+                                        }
+
+                                        <div class="gorsel-yok"
+                                             style="display:@(
+                                             string.IsNullOrWhiteSpace(urun.ResimUrl)
+                                                 ? "flex"
+                                                 : "none"
+                                                                                );">
+
+                                            🍽️
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- GÖVDE -->
+
+                                    <div class="urun-govde">
+
+                                        <div class="urun-baslik-satir">
+
+                                            <div class="urun-adi">
+                                                @urun.UrunAdi
+                                            </div>
+
+                                            <div class="urun-fiyat">
+                                                @urun.Fiyat.ToString("0.00") ₺
+                                            </div>
+
+                                        </div>
+
+
+                                        @if (!string.IsNullOrWhiteSpace(urun.Aciklama))
+                                        {
+                                            <div class="urun-aciklama">
+                                                @urun.Aciklama
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="urun-aciklama">
+                                                Maison Doré özel sunumu.
+                                            </div>
+                                        }
+
+
+                                        <button class="ekle-btn"
+                                                onclick="sepeteEkle(
+                                            @urun.UrunId,
+                                            '@Html.Raw(urun.UrunAdi.Replace("'", "\\'"))',
+                                            @urun.Fiyat.ToString(
+                                                System.Globalization.CultureInfo.InvariantCulture
+                                            )
+                                            )">
+
+                                            + Sepete Ekle
+
+                                        </button>
+
+                                    </div>
+
+                                </article>
+
+                            }
+
+                        </div>
+
+                    </section>
+
+                }
+
+            </div>
+
+
+            <div id="bosSonuc"
+                 class="bos-sonuc">
+
+                🔎
+
+                <br /><br />
+
+                Aradığınız ürün bulunamadı.
+
+            </div>
+
+        </main>
+
+
+        <!-- =====================================================
+         FLOATING SEPET
+    ====================================================== -->
+
+        <button id="floatingSepet"
+                class="floating-sepet"
+                onclick="sepetAc()">
+
+            🛒
+
+            <span>
+                Sepet
+            </span>
+
+            <span id="floatingSayi"
+                  class="floating-sepet-sayi">
+
+                0
+
+            </span>
+
+        </button>
+
+
+        <!-- =====================================================
+         OVERLAY
+    ====================================================== -->
+
+        <div id="sepetOverlay"
+             class="sepet-overlay"
+             onclick="sepetKapat()">
+        </div>
+
+
+        <!-- =====================================================
+         SEPET PANELİ
+    ====================================================== -->
+
+        <aside id="sepetPanel"
+               class="sepet-panel">
+
+
+            <div class="sepet-header">
+
+                <div class="sepet-baslik">
+                    Sepetim
+                </div>
+
+                <button class="sepet-kapat"
+                        onclick="sepetKapat()">
+
+                    ✕
+
+                </button>
+
+            </div>
+
+
+            <div class="sepet-body">
+
+                <div id="sepetListesi">
+
+                    <div class="sepet-bos">
+
+                        <div class="sepet-bos-icon">
+                            🛒
+                        </div>
+
+                        Sepetiniz şu anda boş.
+
+                    </div>
+
+                </div>
+
+
+                <textarea id="siparisNotu"
+                          class="siparis-notu"
+                          rows="3"
+                          placeholder="Sipariş notunuz (isteğe bağlı)...">
+            </textarea>
+
+            </div>
+
+
+            <div class="sepet-footer">
+
+                <div class="sepet-toplam">
+
+                    <span>
+                        Toplam
+                    </span>
+
+                    <strong id="sepetToplam">
+                        0,00 ₺
+                    </strong>
+
+                </div>
+
+
+                <button id="siparisBtn"
+                        class="siparis-btn"
+                        onclick="siparisGonder()"
+                        disabled>
+
+                    Sipariş Gönder
+
+                </button>
+
+            </div>
+
+        </aside>
+
+
+        <!-- MESAJ -->
+
+        <div id="mesaj"
+             class="mesaj">
+        </div>
+
+
+        <!-- =====================================================
+         JAVASCRIPT
+    ====================================================== -->
+
+        <script>
+
+                let sepet = [];
+
+
+                /* =================================================
+                   ÜRÜN EKLE
+                ================================================= */
+
+                function sepeteEkle(id, ad, fiyat)
+                {
+
+                    let mevcut =
+                        sepet.find(x => x.urunId === id);
+
+
+                    if (mevcut)
+                    {
+                        mevcut.adet++;
+                    }
+                    else
+                    {
+                        sepet.push({
+                            urunId: id,
+                            urunAdi: ad,
+                            fiyat: Number(fiyat),
+                            adet: 1
+                        });
+                    }
+
+
+                    sepetGuncelle();
+
+                    sepetAc();
+
+                    mesajGoster(
+                        ad + " sepete eklendi."
+                    );
+
+                }
+
+
+                /* =================================================
+                   ADET ARTIR
+                ================================================= */
+
+                function adetArtir(id)
+                {
+                    let urun =
+                        sepet.find(x => x.urunId === id);
+                    if (urun)
+                    {
+                        urun.adet++;
+                    }
+                   sepetGuncelle();
+                }
+
+
+                /* =================================================
+                   ADET AZALT
+                ================================================= */
+
+                function adetAzalt(id)
+                {
+                    let urun =
+                        sepet.find(x => x.urunId === id);
+                    if (!urun)
+                        return;
+                    urun.adet--;
+                   if (urun.adet <= 0)
+                    {
+                        sepet =
+                            sepet.filter(
+                                x => x.urunId !== id
+                            );
+                    }
+                    sepetGuncelle();
+                }
+
+
+                /* =================================================
+                   SEPET GÜNCELLE
+                ================================================= */
+
+                function sepetGuncelle()
+                {
+
+                    let liste =
+                        document.getElementById(
+                            "sepetListesi"
+                        );
+
+
+                    let toplamElement =
+                        document.getElementById(
+                            "sepetToplam"
+                        );
+
+
+                    let floatingSayi =
+                        document.getElementById(
+                            "floatingSayi"
+                        );
+
+
+                    let siparisBtn =
+                        document.getElementById(
+                            "siparisBtn"
+                        );
+
+
+                    if (sepet.length === 0)
+                    {
+
+                        liste.innerHTML = `
+
+                            <div class="sepet-bos">
+
+                                <div class="sepet-bos-icon">
+                                    🛒
+                                </div>
+
+                                Sepetiniz şu anda boş.
+
+                            </div>
+
+                        `;
+
+
+                        toplamElement.innerText =
+                            "0,00 ₺";
+
+
+                        floatingSayi.innerText =
+                            "0";
+
+
+                        siparisBtn.disabled =
+                            true;
+
+
+                        return;
+                    }
+
+
+                    let toplam = 0;
+
+                    let adet = 0;
+
+                    let html = "";
+
+
+                    sepet.forEach(function (urun)
+                    {
+
+                        let araToplam =
+                            urun.fiyat * urun.adet;
+
+
+                        toplam += araToplam;
+
+                        adet += urun.adet;
+
+
+                        html += `
+
+                            <div class="sepet-urun">
+
+                                <div class="sepet-urun-sol">
+
+                                    <div class="sepet-urun-adi">
+                                        ${escapeHtml(urun.urunAdi)}
+                                    </div>
+
+                                    <div class="sepet-urun-fiyat">
+                                        ${urun.fiyat.toFixed(2)} ₺
+                                        ×
+                                        ${urun.adet}
+                                    </div>
+
+                                </div>
+
+
+                                <div class="adet-kontrol">
+
+                                    <button
+                                        class="adet-btn"
+                                        onclick="adetAzalt(${urun.urunId})">
+
+                                        −
+
+                                    </button>
+
+
+                                    <span class="adet-sayi">
+                                        ${urun.adet}
+                                    </span>
+
+
+                                    <button
+                                        class="adet-btn"
+                                        onclick="adetArtir(${urun.urunId})">
+
+                                        +
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        `;
+
+                    });
+
+
+                    liste.innerHTML =
+                        html;
+
+
+                    toplamElement.innerText =
+                        toplam.toFixed(2) + " ₺";
+
+
+                    floatingSayi.innerText =
+                        adet;
+
+
+                    siparisBtn.disabled =
+                        false;
+
+                }
+
+
+                /* =================================================
+                   SEPET AÇ
+                ================================================= */
+
+                function sepetAc()
+                {
+
+                    document
+                        .getElementById("sepetPanel")
+                        .classList.add("acik");
+
+
+                    document
+                        .getElementById("sepetOverlay")
+                        .classList.add("acik");
+
+
+                    document.body.classList.add(
+                        "panel-acik"
+                    );
+
+                }
+
+
+                /* =================================================
+                   SEPET KAPAT
+                ================================================= */
+
+                function sepetKapat()
+                {
+
+                    document
+                        .getElementById("sepetPanel")
+                        .classList.remove("acik");
+
+
+                    document
+                        .getElementById("sepetOverlay")
+                        .classList.remove("acik");
+
+
+                    document.body.classList.remove(
+                        "panel-acik"
+                    );
+
+                }
+
+
+                /* =================================================
+                   ARAMA
+                ================================================= */
+
+                document
+                    .getElementById("arama")
+                    .addEventListener(
+                        "input",
+                        function()
+                        {
+
+                            filtrele();
+
+                        }
+                    );
+
+
+                function filtrele()
+                {
+                    let arama =
+                        document
+                            .getElementById("arama")
+                            .value
+                            .toLowerCase()
+                            .trim();
+                    let kategoriler =
+                        document.querySelectorAll(
+                            ".kategori"
+                        );
+                  let bulunan = 0;
+                    kategoriler.forEach(
+                        function(kategori)
+                        {
+
+                            let kategoriAdi =
+                                kategori.dataset.kategori
+                                    .toLowerCase();
+
+
+                            let kategoriUrunleri =
+                                kategori.querySelectorAll(
+                                    ".urun"
+                                );
+
+
+                            let gorunen = 0;
+
+
+                            kategoriUrunleri.forEach(
+                                function(urun)
+                                {
+
+                                    let isim =
+                                        urun.dataset.urun
+                                            .toLowerCase();
+
+
+                                    let uygun =
+                                        isim.includes(arama)
+                                        ||
+                                        kategoriAdi.includes(arama);
+
+
+                                    if (uygun)
+                                    {
+
+                                        urun.classList.remove(
+                                            "gizli"
+                                        );
+
+                                        gorunen++;
+
+                                    }
+                                    else
+                                    {
+
+                                        urun.classList.add(
+                                            "gizli"
+                                        );
+
+                                    }
+
+                                }
+                            );
+
+
+                            if (gorunen === 0)
+                            {
+                                kategori.classList.add(
+                                    "gizli"
+                                );
+                            }
+                            else
+                            {
+                                kategori.classList.remove(
+                                    "gizli"
+                                );
+
+                                bulunan += gorunen;
+                            }
+
+                        }
+                    );
+
+
+                    document
+                        .getElementById("bosSonuc")
+                        .style.display =
+                            bulunan === 0
+                                ? "block"
+                                : "none";
+
+                }
+
+
+                /* =================================================
+                   KATEGORİ
+                ================================================= */
+
+                function kategoriSec(kategori, buton)
+                {
+
+                    document
+                        .querySelectorAll(
+                            ".kategori-btn"
+                        )
+                        .forEach(
+                            function(btn)
+                            {
+
+                                btn.classList.remove(
+                                    "aktif"
+                                );
+
+                            }
+                        );
+
+
+                    buton.classList.add(
+                        "aktif"
+                    );
+
+
+                    let kategoriler =
+                        document.querySelectorAll(
+                            ".kategori"
+                        );
+
+
+                    document
+                        .getElementById("arama")
+                        .value = "";
+
+
+                    if (kategori === "Tümü")
+                    {
+
+                        kategoriler.forEach(
+                            function(kat)
+                            {
+
+                                kat.classList.remove(
+                                    "gizli"
+                                );
+
+
+                                kat
+                                    .querySelectorAll(".urun")
+                                    .forEach(
+                                        function(urun)
+                                        {
+
+                                            urun.classList.remove(
+                                                "gizli"
+                                            );
+
+                                        }
+                                    );
+
+                            }
+                        );
+
+
+                        document
+                            .getElementById("bosSonuc")
+                            .style.display = "none";
+
+
+                        window.scrollTo({
+                            top: 0,
+                            behavior: "smooth"
+                        });
+
+                        return;
+                    }
+
+
+                    kategoriler.forEach(
+                        function(kat)
+                        {
+
+                            if (
+                                kat.dataset.kategori ===
+                                kategori
+                            )
+                            {
+
+                                kat.classList.remove(
+                                    "gizli"
+                                );
+
+
+                                kat
+                                    .querySelectorAll(".urun")
+                                    .forEach(
+                                        function(urun)
+                                        {
+
+                                            urun.classList.remove(
+                                                "gizli"
+                                            );
+
+                                        }
+                                    );
+
+
+                                kat.scrollIntoView({
+                                    behavior: "smooth",
+                                    block: "start"
+                                });
+
+                            }
+                            else
+                            {
+
+                                kat.classList.add(
+                                    "gizli"
+                                );
+
+                            }
+
+                        }
+                    );
+
+                }
+
+
+                /* =================================================
+                   MESAJ
+                ================================================= */
+
+                function mesajGoster(mesaj)
+                {
+
+                    let element =
+                        document.getElementById(
+                            "mesaj"
+                        );
+
+
+                    element.innerText =
+                        mesaj;
+
+
+                    element.classList.add(
+                        "goster"
+                    );
+
+
+                    clearTimeout(
+                        window.mesajTimer
+                    );
+
+
+                    window.mesajTimer =
+                        setTimeout(
+                            function()
+                            {
+
+                                element.classList.remove(
+                                    "goster"
+                                );
+
+                            },
+                            2200
+                        );
+
+                }
+
+
+                /* =================================================
+                   SİPARİŞ GÖNDER
+                ================================================= */
+
+                async function siparisGonder()
+                {
+
+                    if (sepet.length === 0)
+                        return;
+
+
+                    let buton =
+                        document.getElementById(
+                            "siparisBtn"
+                        );
+
+
+                    buton.disabled =
+                        true;
+
+
+                    buton.innerText =
+                        "Gönderiliyor...";
+
+
+                    let not =
+                        document
+                            .getElementById(
+                                "siparisNotu"
+                            )
+                            .value;
+
+
+                    let token =
+                        new URLSearchParams(
+                            window.location.search
+                        ).get("token");
+
+
+                    if (!token)
+                    {
+
+                        mesajGoster(
+                            "QR token bulunamadı."
+                        );
+
+
+                        buton.disabled = false;
+
+                        buton.innerText =
+                            "Sipariş Gönder";
+
+                        return;
+
+                    }
+
+
+                    try
+                    {
+
+                        let cevap =
+                            await fetch(
+                                "/Menu?handler=SiparisGonder&token=" +
+                                encodeURIComponent(token),
+                                {
+                                    method: "POST",
+
+                                    headers:
+                                    {
+                                        "Content-Type":
+                                            "application/json"
+                                    },
+
+                                    body:
+                                        JSON.stringify({
+                                            sepet: sepet,
+                                            not: not
+                                        })
+                                }
+                            );
+
+
+                        if (!cevap.ok)
+                        {
+                            throw new Error(
+                                "HTTP " + cevap.status
+                            );
+                        }
+
+
+                        let sonuc =
+                            await cevap.json();
+
+
+                        if (sonuc.basarili)
+                        {
+
+                            sepet = [];
+
+
+                            document
+                                .getElementById(
+                                    "siparisNotu"
+                                )
+                                .value = "";
+
+
+                            sepetGuncelle();
+
+                            sepetKapat();
+
+
+                            mesajGoster(
+                                "✓ Siparişiniz garsonun onayına gönderildi."
+                            );
+
+                        }
+                        else
+                        {
+
+                            mesajGoster(
+                                sonuc.mesaj ||
+                                "Sipariş gönderilemedi."
+                            );
+
+                        }
+
+                    }
+                    catch (hata)
+                    {
+
+                        console.error(
+                            "Sipariş hatası:",
+                            hata
+                        );
+
+
+                        mesajGoster(
+                            "Sunucuya bağlanırken hata oluştu."
+                        );
+
+                    }
+
+
+                    buton.disabled =
+                        sepet.length === 0;
+
+
+                    buton.innerText =
+                        "Sipariş Gönder";
+
+                }
+
+
+                /* =================================================
+                   HTML ESCAPE
+                ================================================= */
+
+                function escapeHtml(text)
+                {
+
+                    return String(text)
+                        .replaceAll("&", "&amp;")
+                        .replaceAll("<", "&lt;")
+                        .replaceAll(">", "&gt;")
+                        .replaceAll('"', "&quot;")
+                        .replaceAll("'", "&#039;");
+
+                }
+
+
+                /* =================================================
+                   BAŞLANGIÇ
+                ================================================= */
+
+                sepetGuncelle();
+
+        </script>
+
+    }
+
+</body>
+
+</html>

@@ -1,0 +1,131 @@
+﻿@page
+@model RestoranQrMenu.Pages.QRCodesModel
+
+@using QRCoder
+
+<!DOCTYPE html>
+
+<html lang="tr">
+
+<head>
+
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+    <title>Restoran QR Kodları</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            margin: 0;
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .qr-container {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(250px, 1fr));
+
+            gap: 25px;
+
+            max-width: 1200px;
+
+            margin: 30px auto;
+        }
+
+        .qr-card {
+            background: white;
+
+            padding: 25px;
+
+            border-radius: 12px;
+
+            text-align: center;
+
+            box-shadow:
+                0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .qr-card img {
+            width: 220px;
+            height: 220px;
+        }
+
+        .masa-no {
+            font-size: 24px;
+            font-weight: bold;
+
+            margin-bottom: 15px;
+        }
+
+        .url {
+            font-size: 11px;
+
+            word-break: break-all;
+
+            color: #666;
+
+            margin-top: 10px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <h1>Restoran Masa QR Kodları</h1>
+
+    <div class="qr-container">
+
+        @foreach (var masa in Model.Masalar)
+        {
+            string url =
+                $"http://192.168.1.110:5000/Menu?token={masa.QRToken}";
+
+            QRCodeGenerator qrGenerator =
+                new QRCodeGenerator();
+
+            QRCodeData qrData =
+                qrGenerator.CreateQrCode(
+                    url,
+                    QRCodeGenerator.ECCLevel.Q);
+
+            PngByteQRCode qrCode =
+                new PngByteQRCode(qrData);
+
+            byte[] qrBytes =
+                qrCode.GetGraphic(20);
+
+            string qrBase64 =
+                Convert.ToBase64String(qrBytes);
+
+            <div class="qr-card">
+
+                <div class="masa-no">
+                    @masa.MasaNo
+                </div>
+
+                <img src="data:image/png;base64,@qrBase64"
+                     alt="@masa.MasaNo QR Kod" />
+
+                <div class="url">
+                    @url
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+</body>
+
+</html>

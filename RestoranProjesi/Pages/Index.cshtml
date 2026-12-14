@@ -1,0 +1,285 @@
+﻿@page
+@model IndexModel
+
+@{
+    ViewData["Title"] = "Maison Doré";
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+    <title>Maison Doré | Restoran</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+        }
+
+        body {
+            background:
+                radial-gradient(
+                    circle at top,
+                    #3a2b16 0%,
+                    #17130d 38%,
+                    #090807 78%
+                );
+
+            color: #f4ecdd;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+        }
+
+        .sayfa {
+            min-height: 100vh;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            padding: 25px;
+        }
+
+        .kart {
+            width: 100%;
+
+            max-width: 700px;
+
+            padding: 55px 30px;
+
+            text-align: center;
+
+            border: 1px solid
+                rgba(201, 168, 76, .25);
+
+            border-radius: 24px;
+
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(30, 26, 19, .96),
+                    rgba(12, 11, 9, .98)
+                );
+
+            box-shadow:
+                0 30px 80px
+                rgba(0, 0, 0, .45);
+        }
+
+        .logo {
+            width: 82px;
+            height: 82px;
+
+            margin: auto;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            border: 1px solid #c9a84c;
+
+            border-radius: 50%;
+
+            color: #d9b45a;
+
+            font-size: 34px;
+
+            background:
+                rgba(201, 168, 76, .05);
+        }
+
+        .baslik {
+            margin: 25px 0 8px;
+
+            font-family:
+                Georgia,
+                "Times New Roman",
+                serif;
+
+            font-size:
+                clamp(
+                    42px,
+                    8vw,
+                    72px
+                );
+
+            font-weight: normal;
+
+            letter-spacing: 2px;
+
+            color: #f4ead4;
+        }
+
+        .alt-baslik {
+            color: #b3a48b;
+
+            font-size: 12px;
+
+            letter-spacing: 6px;
+
+            text-transform: uppercase;
+        }
+
+        .cizgi {
+            width: 80px;
+            height: 1px;
+
+            margin: 25px auto;
+
+            background: #c9a84c;
+        }
+
+        .aciklama {
+            max-width: 520px;
+
+            margin: 0 auto 30px;
+
+            color: #968b79;
+
+            font-size: 15px;
+
+            line-height: 1.8;
+        }
+
+        .menu-butonu {
+            display: inline-flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            min-width: 210px;
+
+            padding: 15px 25px;
+
+            border: none;
+
+            border-radius: 12px;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #d8b550,
+                    #af8c34
+                );
+
+            color: #111;
+
+            text-decoration: none;
+
+            font-size: 14px;
+
+            font-weight: bold;
+
+            transition: .2s;
+
+            box-shadow:
+                0 12px 30px
+                rgba(0, 0, 0, .3);
+        }
+
+        .menu-butonu:hover {
+            transform:
+                translateY(-2px);
+
+            filter:
+                brightness(1.08);
+        }
+
+        .alt-bilgi {
+            margin-top: 30px;
+
+            color: #6f675b;
+
+            font-size: 11px;
+
+            line-height: 1.6;
+        }
+
+        @@media (max-width: 600px) {
+
+            .sayfa {
+                padding: 15px;
+            }
+
+            .kart {
+                padding:
+                    45px 20px;
+            }
+
+            .baslik {
+                font-size: 44px;
+            }
+
+            .alt-baslik {
+                letter-spacing: 4px;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <main class="sayfa">
+
+        <section class="kart">
+
+            <div class="logo">
+                🍴
+            </div>
+
+            <h1 class="baslik">
+                Maison Doré
+            </h1>
+
+            <div class="alt-baslik">
+                RESTAURANT & CAFÉ
+            </div>
+
+            <div class="cizgi"></div>
+
+            <p class="aciklama">
+                Hoş geldiniz.
+                Taze ürünler, özenli sunum
+                ve keyifli bir deneyim için
+                menümüzü keşfedin.
+            </p>
+
+            <a class="menu-butonu"
+               href="/Menu">
+                MENÜYÜ AÇ
+            </a>
+
+            <div class="alt-bilgi">
+                QR kod ile masanıza özel menü
+                açıldığında masa bilgileriniz
+                otomatik olarak tanınır.
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

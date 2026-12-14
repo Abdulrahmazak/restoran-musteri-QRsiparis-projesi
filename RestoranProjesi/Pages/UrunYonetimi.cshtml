@@ -1,0 +1,187 @@
+﻿@page
+@model RestoranProjesi.Pages.UrunYonetimiModel
+
+@{
+    ViewData["Title"] = "Ürün Yönetimi";
+}
+
+<style>
+    body {
+        background: #111;
+        color: #eee;
+    }
+
+    .yonetim-container {
+        max-width: 1200px;
+        margin: 40px auto;
+        padding: 20px;
+    }
+
+    .baslik-alani {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+    }
+
+        .baslik-alani h1 {
+            color: #d4af4f;
+        }
+
+    .ekle-btn {
+        background: #d4af4f;
+        color: #111;
+        border: none;
+        padding: 12px 22px;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .urun-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+    }
+
+    .urun-kart {
+        background: #1b1815;
+        border: 1px solid #4a3d20;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .urun-resim {
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+        background: #25211c;
+    }
+
+    .resim-yok {
+        width: 100%;
+        height: 180px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 50px;
+        background: #25211c;
+    }
+
+    .urun-bilgi {
+        padding: 18px;
+    }
+
+    .urun-adi {
+        font-size: 22px;
+        font-weight: bold;
+        margin-bottom: 8px;
+    }
+
+    .kategori {
+        color: #d4af4f;
+        margin-bottom: 10px;
+    }
+
+    .aciklama {
+        color: #aaa;
+        min-height: 45px;
+    }
+
+    .fiyat {
+        color: #e5c56d;
+        font-size: 24px;
+        font-weight: bold;
+        margin-top: 15px;
+    }
+
+    .durumlar {
+        margin-top: 15px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .durum {
+        padding: 5px 10px;
+        border-radius: 15px;
+        font-size: 12px;
+    }
+
+    .aktif {
+        background: #245c35;
+    }
+
+    .pasif {
+        background: #642b2b;
+    }
+</style>
+
+<div class="yonetim-container">
+
+    <div class="baslik-alani">
+        <h1>🍽️ Ürün Yönetimi</h1>
+
+        <button class="ekle-btn">
+            + Yeni Ürün Ekle
+        </button>
+    </div>
+
+    <div class="urun-grid">
+
+        @foreach (var urun in Model.Urunler)
+        {
+            <div class="urun-kart">
+
+                @if (!string.IsNullOrEmpty(urun.Resim))
+                {
+                    <img src="@urun.Resim"
+                         class="urun-resim"
+                         alt="@urun.UrunAdi" />
+                }
+                else
+                {
+                    <div class="resim-yok">
+                        🍽️
+                    </div>
+                }
+
+                <div class="urun-bilgi">
+
+                    <div class="urun-adi">
+                        @urun.UrunAdi
+                    </div>
+
+                    <div class="kategori">
+                        @urun.KategoriAdi
+                    </div>
+
+                    <div class="aciklama">
+                        @urun.Aciklama
+                    </div>
+
+                    <div class="fiyat">
+                        @urun.Fiyat.ToString("N2") ₺
+                    </div>
+
+                    <div class="durumlar">
+
+                        <span class="durum @(urun.Aktif ? "aktif" : "pasif")">
+                            @(urun.Aktif ? "Aktif" : "Pasif")
+                        </span>
+
+                        <span class="durum @(urun.Stokta ? "aktif" : "pasif")">
+                            @(urun.Stokta ? "Stokta" : "Stok Yok")
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+</div>
