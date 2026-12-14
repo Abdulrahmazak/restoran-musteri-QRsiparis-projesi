@@ -1,48 +1,82 @@
-﻿/* Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-for details on configuring this project to bundle and minify static web assets. */
+﻿/* =============================================================
+   YÖNETİM ÇUBUĞU (yalnızca _Layout.cshtml öğelerine uygulanır;
+   CSS isolation sayesinde sayfa içeriğini etkilemez)
+   =============================================================
+   Renkler ve yazı tipleri Index.cshtml / Menu.cshtml ile aynıdır:
+     zemin        #0a0908
+     altın        #c9a84c (çizgi, odak), #d9b45a (bağlantı)
+     krem         #f5ead2 (marka, etkin bağlantı)
+     soluk        #b1a48f (etiket)
+     başlık       Georgia, "Times New Roman", serif
+   Kontrast (zemin #0a0908): krem 16.7:1, #d9b45a 10.1:1,
+   #b1a48f 8.1:1; odak çerçevesi #c9a84c 8.7:1 (WCAG AA). */
 
-a.navbar-brand {
-  white-space: normal;
-  text-align: center;
-  word-break: break-all;
+.yonetim-cubugu {
+    background: #0a0908;
+    border-bottom: 1px solid rgba(201, 168, 76, .25);
+    margin-bottom: 1rem;
 }
 
-a {
-  color: #0077cc;
+/* Genişlik sayfa içeriğiyle aynı Bootstrap .container'dan gelir;
+   yatay boşluk = .container boşluğu + UrunYonetimi'nin
+   .yonetim-container iç boşluğu (20px), böylece marka ve sayfa
+   başlığı aynı hizada başlar. */
+.yonetim-nav {
+    min-height: 48px;
+    padding: 8px calc(var(--bs-gutter-x, 1.5rem) * .5 + 20px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 20px;
 }
 
-.btn-primary {
-  color: #fff;
-  background-color: #1b6ec2;
-  border-color: #1861ac;
+.yonetim-marka {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
 }
 
-.nav-pills .nav-link.active, .nav-pills .show > .nav-link {
-  color: #fff;
-  background-color: #1b6ec2;
-  border-color: #1861ac;
+.marka-adi {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 20px;
+    letter-spacing: 1px;
+    color: #f5ead2;
 }
 
-.border-top {
-  border-top: 1px solid #e5e5e5;
-}
-.border-bottom {
-  border-bottom: 1px solid #e5e5e5;
-}
-
-.box-shadow {
-  box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .05);
+.marka-etiket {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #b1a48f;
 }
 
-button.accept-policy {
-  font-size: 1rem;
-  line-height: inherit;
+.yonetim-baglantilar {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
 }
 
-.footer {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  white-space: nowrap;
-  line-height: 60px;
+.yonetim-baglantilar a {
+    display: inline-block;
+    padding: 6px 2px;
+    color: #d9b45a;
+    font-size: 14px;
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+}
+
+.yonetim-baglantilar a:hover,
+.yonetim-baglantilar a[aria-current="page"] {
+    color: #f5ead2;
+    border-bottom-color: #c9a84c;
+}
+
+.yonetim-baglantilar a:focus-visible {
+    outline: 2px solid #c9a84c;
+    outline-offset: 3px;
+    border-radius: 2px;
 }
