@@ -284,8 +284,9 @@ namespace RestoranProjesi.Pages
 
                 if (string.IsNullOrWhiteSpace(connectionString))
                 {
-                    return Basarisiz(
-                        "Veritabanı bağlantı bilgisi bulunamadı.");
+                    // Sunucu yapılandırma hatası; müşteriye detay
+                    // verilmez.
+                    return Basarisiz(GenelHataMesaji);
                 }
 
 
@@ -373,15 +374,16 @@ namespace RestoranProjesi.Pages
                                 sepetUrun.UrunId,
                                 out UrunKaydi? urun))
                         {
-                            throw new Exception(
-                                "Ürün bulunamadı."
+                            throw new SiparisDogrulamaException(
+                                "Sepetinizdeki bir ürün artık menüde " +
+                                "bulunmuyor. Lütfen sayfayı yenileyin."
                             );
                         }
 
 
                         if (!urun.Aktif)
                         {
-                            throw new Exception(
+                            throw new SiparisDogrulamaException(
                                 $"{urun.UrunAdi} ürünü artık aktif değil."
                             );
                         }
@@ -389,7 +391,7 @@ namespace RestoranProjesi.Pages
 
                         if (!urun.Stokta)
                         {
-                            throw new Exception(
+                            throw new SiparisDogrulamaException(
                                 $"{urun.UrunAdi} ürünü şu anda stokta yok."
                             );
                         }
@@ -418,7 +420,7 @@ namespace RestoranProjesi.Pages
                     // siparisler.toplam_tutar = decimal(10,2).
                     if (toplamTutar > _limitler.MaksimumToplamTutar)
                     {
-                        throw new Exception(
+                        throw new SiparisDogrulamaException(
                             "Sipariş tutarı izin verilen sınırı aşıyor. " +
                             "Lütfen siparişinizi bölerek gönderin."
                         );
@@ -473,28 +475,21 @@ namespace RestoranProjesi.Pages
                     throw;
                 }
             }
-            catch (SqlException ex)
+            catch (SiparisDogrulamaException ex)
             {
-                return new JsonResult(
-                    new
-                    {
-                        basarili = false,
-                        mesaj =
-                            "Veritabanı hatası: " +
-                            ex.Message
-                    }
-                );
+                // Müşteriye gösterilmesi amaçlanan mesaj; olduğu
+                // gibi döner.
+                return Basarisiz(ex.Message);
             }
-            catch (Exception ex)
+            catch (SqlException)
             {
-                return new JsonResult(
-                    new
-                    {
-                        basarili = false,
-                        mesaj =
-                            ex.Message
-                    }
-                );
+                // SQL metni, tablo/sütun adı veya hata detayı
+                // müşteriye ASLA gönderilmez.
+                return Basarisiz(GenelHataMesaji);
+            }
+            catch (Exception)
+            {
+                return Basarisiz(GenelHataMesaji);
             }
         }
 
@@ -661,6 +656,13 @@ namespace RestoranProjesi.Pages
         // =========================================================
         // YARDIMCI: BAŞARISIZ CEVAP
         // =========================================================
+        // Beklenmeyen her hatada (veritabanı kapalı, bağlantı
+        // cümlesi bozuk, zaman aşımı, deadlock vb.) müşteriye
+        // yalnızca bu mesaj gösterilir.
+
+        private const string GenelHataMesaji =
+            "Siparişiniz gönderilemedi. Lütfen tekrar deneyin " +
+            "veya garsonunuza haber verin.";
 
         private static JsonResult Basarisiz(string mesaj)
         {
