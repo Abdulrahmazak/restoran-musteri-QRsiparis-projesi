@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration.Json;
 using RestoranProjesi.Guvenlik;
 using RestoranProjesi.Yonetim;
 using System.Net;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,7 +53,16 @@ builder.Configuration.AddJsonFile(
 UcNoktaAyarlari ucNoktalar =
     UcNoktaAyarlari.Oku(builder.Configuration);
 
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages()
+    .AddJsonOptions(options =>
+    {
+        // Sipariş JSON'undaki sayılar (urunId, adet, fiyat) yalnızca
+        // JSON SAYISI olarak kabul edilir; "2" veya "180,00" gibi
+        // metinler sayıya çevrilmez. Böylece sunucu hiçbir zaman
+        // kültüre göre biçimlenmiş bir metni ayrıştırmaz.
+        options.JsonSerializerOptions.NumberHandling =
+            JsonNumberHandling.Strict;
+    });
 
 // Buradaki Listen çağrıları launchSettings applicationUrl,
 // ASPNETCORE_URLS ve --urls değerlerini geçersiz kılar; uygulama
