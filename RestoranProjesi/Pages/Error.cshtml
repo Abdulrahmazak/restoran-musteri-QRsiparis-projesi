@@ -1,12 +1,225 @@
 ﻿@page
 @model ErrorModel
 @{
-    ViewData["Title"] = "Bir hata oluştu";
+    // Müşterinin de gördüğü hata sayfası (UseExceptionHandler("/Error")).
+    // Ortak _Layout yalnızca yönetim içindir; bu sayfa Index ve Menu ile
+    // aynı "Maison Doré" görünümünde, kendi başına bir belgedir.
+    //
+    // BİLEREK teknik bilgi YOKTUR: istisna mesajı, yığın izi, istek
+    // kimliği (Model.RequestId), sunucu/dosya adı gösterilmez. Ayrıntı
+    // yalnızca sunucu loglarına yazılır. Önbelleğe alınmama
+    // (Cache-Control: no-store) Error.cshtml.cs'teki [ResponseCache]
+    // ile, güvenlik başlıkları Program.cs'teki UseGuvenlikBasliklari
+    // ile gelir; ikisi de bu dosyadan bağımsızdır.
+    Layout = null;
 }
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
 
-<h1 class="text-danger">Bir şeyler ters gitti.</h1>
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
 
-<p>
-    Üzgünüz, isteğiniz şu anda işlenemedi.
-    Lütfen biraz sonra tekrar deneyin veya garsonunuza haber verin.
-</p>
+    <title>Bir hata oluştu | Maison Doré</title>
+
+    <style>
+
+        /* Renkler ve yazı tipleri Index.cshtml ile aynıdır. */
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+        }
+
+        body {
+            background:
+                radial-gradient(
+                    circle at top,
+                    #3a2b16 0%,
+                    #17130d 38%,
+                    #090807 78%
+                );
+
+            color: #f4ecdd;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+        }
+
+        .sayfa {
+            min-height: 100vh;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            padding: 25px;
+        }
+
+        .kart {
+            width: 100%;
+
+            max-width: 700px;
+
+            padding: 50px 30px;
+
+            text-align: center;
+
+            border: 1px solid
+                rgba(201, 168, 76, .25);
+
+            border-radius: 24px;
+
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(30, 26, 19, .96),
+                    rgba(12, 11, 9, .98)
+                );
+
+            box-shadow:
+                0 30px 80px
+                rgba(0, 0, 0, .45);
+        }
+
+        .logo {
+            width: 72px;
+            height: 72px;
+
+            margin: auto;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            border: 1px solid #c9a84c;
+
+            border-radius: 50%;
+
+            color: #d9b45a;
+
+            font-size: 30px;
+
+            background:
+                rgba(201, 168, 76, .05);
+        }
+
+        .baslik {
+            margin: 25px 0 8px;
+
+            font-family:
+                Georgia,
+                "Times New Roman",
+                serif;
+
+            font-size:
+                clamp(
+                    28px,
+                    6vw,
+                    44px
+                );
+
+            font-weight: normal;
+
+            letter-spacing: 1px;
+
+            color: #f4ead4;
+        }
+
+        .alt-baslik {
+            color: #b3a48b;
+
+            font-size: 12px;
+
+            letter-spacing: 6px;
+
+            text-transform: uppercase;
+        }
+
+        .cizgi {
+            width: 80px;
+            height: 1px;
+
+            margin: 25px auto;
+
+            background: #c9a84c;
+        }
+
+        .aciklama {
+            max-width: 520px;
+
+            margin: 0 auto;
+
+            color: #968b79;
+
+            font-size: 15px;
+
+            line-height: 1.8;
+        }
+
+        @@media (max-width: 600px) {
+
+            .sayfa {
+                padding: 15px;
+            }
+
+            .kart {
+                padding:
+                    40px 20px;
+            }
+
+            .alt-baslik {
+                letter-spacing: 4px;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <main class="sayfa">
+
+        <section class="kart">
+
+            <div class="logo"
+                 aria-hidden="true">
+                🍴
+            </div>
+
+            <h1 class="baslik">
+                Bir şeyler ters gitti.
+            </h1>
+
+            <div class="alt-baslik">
+                MAISON DORÉ
+            </div>
+
+            <div class="cizgi"></div>
+
+            <p class="aciklama">
+                Üzgünüz, isteğiniz şu anda işlenemedi.
+                Lütfen biraz sonra tekrar deneyin veya
+                garsonunuza haber verin.
+            </p>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
