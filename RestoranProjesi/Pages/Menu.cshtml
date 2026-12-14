@@ -1210,12 +1210,15 @@
                 </div>
 
 
+                @* </textarea> BİLEREK aynı satırda: etiketler arasındaki
+                   her boşluk/satır sonu kutunun başlangıç değeri olur,
+                   yazı ipucu (placeholder) görünmez ve maxlength
+                   sınırından yer kaplar. *@
                 <textarea id="siparisNotu"
                           class="siparis-notu"
                           rows="3"
                           maxlength="@Model.MaksimumSiparisNotuUzunlugu"
-                          placeholder="Sipariş notunuz (isteğe bağlı)...">
-            </textarea>
+                          placeholder="Sipariş notunuz (isteğe bağlı)..."></textarea>
 
             </div>
 
