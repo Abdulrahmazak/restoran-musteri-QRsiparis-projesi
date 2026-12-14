@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration.Json;
+using RestoranProjesi.Guvenlik;
 using RestoranProjesi.Yonetim;
 using System.Net;
 
@@ -65,7 +66,15 @@ builder.WebHost.ConfigureKestrel(options =>
     options.Listen(IPAddress.Loopback, ucNoktalar.AdminPort);
 });
 
+// appsettings.json → "Security:RequireHttps" (varsayılan false).
+bool httpsZorunlu =
+    builder.Configuration.GetValue<bool>("Security:RequireHttps");
+
 var app = builder.Build();
+
+// Güvenlik başlıkları (nosniff, no-referrer, çerçeveleme yasağı).
+// En başta: hata sayfası ve boş 404'ler de bu başlıkları alır.
+app.UseGuvenlikBasliklari();
 
 // TÜM ortamlarda (Development dahil) yakalanmayan hatalar /Error
 // sayfasına yönlenir; müşterinin telefonunda yığın izi, SQL metni,
@@ -75,6 +84,23 @@ var app = builder.Build();
 // ekler; bu middleware ondan SONRA (içte) çalıştığı için hatayı
 // önce o yakalar ve geliştirici sayfasına ulaşmaz.
 app.UseExceptionHandler("/Error");
+
+// Security:RequireHttps = true ise HSTS + HTTPS yönlendirmesi.
+// false iken (varsayılan) hiçbiri yok; LAN'da düz HTTP çalışır.
+// Yönetim ucu (127.0.0.1:<AdminPort>) bilerek HARİÇ tutulur:
+// yalnızca loopback'te düz HTTP dinler; oraya gelen istek başka
+// bir porta yönlendirilseydi yönetim sayfaları 404 verirdi.
+if (httpsZorunlu)
+{
+    app.UseWhen(
+        context => context.Connection.LocalPort != ucNoktalar.AdminPort,
+        musteriUcu =>
+        {
+            musteriUcu.UseHsts();
+
+            musteriUcu.UseHttpsRedirection();
+        });
+}
 
 app.UseStaticFiles();
 
