@@ -1,11 +1,31 @@
 using Microsoft.Extensions.Configuration.Json;
+using Microsoft.Extensions.Hosting.WindowsServices;
 using RestoranProjesi.Guvenlik;
 using RestoranProjesi.Resimler;
 using RestoranProjesi.Yonetim;
 using System.Net;
 using System.Text.Json.Serialization;
 
-var builder = WebApplication.CreateBuilder(args);
+// Windows Hizmeti olarak çalışırken (bkz. README.md) çalışma klasörü
+// C:\Windows\System32 olur; içerik kökü (appsettings*.json, wwwroot)
+// bu yüzden exe'nin bulunduğu klasöre sabitlenir. Hizmet DIŞINDA
+// (dotnet run, Visual Studio, konsoldan exe) varsayılan davranış
+// değişmez.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+
+    ContentRootPath = WindowsServiceHelpers.IsWindowsService()
+        ? AppContext.BaseDirectory
+        : null
+});
+
+// Hizmet olarak çalışırken: başlat/durdur komutları Windows hizmet
+// yöneticisinden gelir ve loglar ayrıca Windows Olay Günlüğü'ne
+// (Uygulama günlüğü, kaynak: RestoranProjesi) yazılır; düzeyleri
+// appsettings.json → "Logging:EventLog". Hizmet dışında hiçbir şey
+// yapmaz. (İçerik kökünü DEĞİŞTİRMEZ; o yukarıda ayarlanır.)
+builder.Services.AddWindowsService();
 
 // Makineye özel ayarlar: appsettings.Local.json (git'e girmez,
 // bkz. README.md). Dosya yoksa sorun değil; değişince yeniden okunur.
