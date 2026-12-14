@@ -1,7 +1,10 @@
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient;
 using RestoranProjesi.Models;
+using RestoranProjesi.Siparis;
 using System.Data;
 using System.Text;
 
@@ -12,9 +15,15 @@ namespace RestoranProjesi.Pages
     {
         private readonly IConfiguration _configuration;
 
+        private readonly SiparisLimitleri _limitler;
+
         public MenuModel(IConfiguration configuration)
         {
             _configuration = configuration;
+
+            // appsettings.json değişince bir sonraki istekte
+            // yeni değerler okunur (yeniden başlatma gerekmez).
+            _limitler = SiparisLimitleri.Oku(configuration);
         }
 
         public string MasaNo { get; set; } = "";
@@ -22,6 +31,44 @@ namespace RestoranProjesi.Pages
         public bool MasaBulundu { get; set; }
 
         public List<MenuUrun> Urunler { get; set; } = new();
+
+        // Menu.cshtml'deki not alanının maxlength değeri;
+        // sunucu limitiyle aynı kalsın diye buradan okunur.
+        public int MaksimumSiparisNotuUzunlugu =>
+            _limitler.MaksimumSiparisNotuUzunlugu;
+
+
+        // =========================================================
+        // İSTEK BOYUTU LİMİTİ (yalnızca sipariş gönderme)
+        // =========================================================
+        // Handler seçildikten sonra, gövde okunmadan (model
+        // binding'den) ÖNCE çalışır. Limit aşılırsa sunucu
+        // gövdeyi okumadan 413 döner.
+
+        public override void OnPageHandlerSelected(
+            PageHandlerSelectedContext context)
+        {
+            base.OnPageHandlerSelected(context);
+
+
+            if (string.Equals(
+                    context.HandlerMethod?.Name,
+                    "SiparisGonder",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                IHttpMaxRequestBodySizeFeature? boyutOzelligi =
+                    HttpContext.Features
+                        .Get<IHttpMaxRequestBodySizeFeature>();
+
+
+                if (boyutOzelligi != null &&
+                    !boyutOzelligi.IsReadOnly)
+                {
+                    boyutOzelligi.MaxRequestBodySize =
+                        _limitler.MaksimumIstekBoyutuByte;
+                }
+            }
+        }
 
 
         // =========================================================
@@ -188,7 +235,8 @@ namespace RestoranProjesi.Pages
         // POST - SİPARİŞ GÖNDER
         // =========================================================
         // Akış:
-        //   1. Sepet kontrolü (veritabanına gitmeden)
+        //   1. Sepet kontrolü ve limitler (veritabanına gitmeden);
+        //      aynı ürünün satırları tek satırda birleştirilir.
         //   2. Bağlantı aç, TRANSACTION'I HEMEN BAŞLAT
         //   3. Masa ve aktif oturum transaction İÇİNDE okunur;
         //      oturum satırı UPDLOCK + HOLDLOCK ile kilitlenir.
@@ -208,23 +256,19 @@ namespace RestoranProjesi.Pages
             try
             {
                 // -------------------------------------------------
-                // 1. SEPET KONTROLÜ
+                // 1. SEPET KONTROLÜ VE LİMİTLER (VERİTABANI ÖNCESİ)
                 // -------------------------------------------------
 
-                if (request == null ||
-                    request.Sepet == null ||
-                    request.Sepet.Count == 0)
-                {
-                    return Basarisiz("Sepet boş.");
-                }
+                string? dogrulamaHatasi =
+                    SepetiDogrulaVeBirlestir(
+                        request,
+                        out List<SepetUrun> sepet,
+                        out string? siparisNotu);
 
-                foreach (SepetUrun sepetUrun in request.Sepet)
+
+                if (dogrulamaHatasi != null)
                 {
-                    if (sepetUrun == null ||
-                        sepetUrun.Adet <= 0)
-                    {
-                        return Basarisiz("Geçersiz ürün adedi.");
-                    }
+                    return Basarisiz(dogrulamaHatasi);
                 }
 
 
@@ -312,9 +356,8 @@ namespace RestoranProjesi.Pages
                         await UrunleriGetirAsync(
                             baglanti,
                             transaction,
-                            request.Sepet
+                            sepet
                                 .Select(x => x.UrunId)
-                                .Distinct()
                                 .ToList());
 
 
@@ -324,7 +367,7 @@ namespace RestoranProjesi.Pages
                         new List<SiparisKontrolUrun>();
 
 
-                    foreach (SepetUrun sepetUrun in request.Sepet)
+                    foreach (SepetUrun sepetUrun in sepet)
                     {
                         if (!urunKayitlari.TryGetValue(
                                 sepetUrun.UrunId,
@@ -369,6 +412,19 @@ namespace RestoranProjesi.Pages
                     }
 
 
+                    // Toplam, güncel veritabanı fiyatlarıyla hesaplanır;
+                    // bu yüzden kontrol fiyatlar okunduktan sonra,
+                    // ama hiçbir INSERT yapılmadan önce yapılır.
+                    // siparisler.toplam_tutar = decimal(10,2).
+                    if (toplamTutar > _limitler.MaksimumToplamTutar)
+                    {
+                        throw new Exception(
+                            "Sipariş tutarı izin verilen sınırı aşıyor. " +
+                            "Lütfen siparişinizi bölerek gönderin."
+                        );
+                    }
+
+
                     // =============================================
                     // 7. SİPARİŞİ OLUŞTUR
                     // =============================================
@@ -379,7 +435,7 @@ namespace RestoranProjesi.Pages
                             transaction,
                             oturumId.Value,
                             toplamTutar,
-                            request.Not);
+                            siparisNotu);
 
 
                     // =============================================
@@ -440,6 +496,165 @@ namespace RestoranProjesi.Pages
                     }
                 );
             }
+        }
+
+
+        // =========================================================
+        // SEPET DOĞRULAMA VE BİRLEŞTİRME (VERİTABANI ÖNCESİ)
+        // =========================================================
+        // Hata varsa müşteriye gösterilecek Türkçe mesajı döner,
+        // yoksa null. Başarılı olursa:
+        //   sepet       : aynı UrunId satırları birleştirilmiş sepet
+        //   siparisNotu : kırpılmış sipariş notu (boşsa null)
+
+        private string? SepetiDogrulaVeBirlestir(
+            SiparisGonderRequest? request,
+            out List<SepetUrun> sepet,
+            out string? siparisNotu)
+        {
+            sepet = new List<SepetUrun>();
+
+            siparisNotu = null;
+
+
+            // Gövde okunamadıysa (bozuk JSON, sayı taşması vb.)
+            // model binding request'i null bırakır.
+            if (request == null)
+            {
+                return "Sipariş bilgileri okunamadı. " +
+                       "Lütfen sayfayı yenileyip tekrar deneyin.";
+            }
+
+
+            if (request.Sepet == null ||
+                request.Sepet.Count == 0)
+            {
+                return "Sepet boş.";
+            }
+
+
+            if (request.Sepet.Count > _limitler.MaksimumSatirSayisi)
+            {
+                return $"Bir siparişte en fazla " +
+                       $"{_limitler.MaksimumSatirSayisi} kalem ürün " +
+                       $"olabilir. Lütfen siparişinizi bölerek gönderin.";
+            }
+
+
+            string adetHatasi =
+                $"Bir üründen tek siparişte en fazla " +
+                $"{_limitler.MaksimumAdet} adet sipariş verebilirsiniz.";
+
+            string urunNotuHatasi =
+                $"Ürün notu en fazla " +
+                $"{_limitler.MaksimumUrunNotuUzunlugu} karakter olabilir.";
+
+
+            // Ekleme sırasını koruyarak aynı ürünleri birleştir.
+            Dictionary<int, SepetUrun> birlesik =
+                new Dictionary<int, SepetUrun>();
+
+
+            foreach (SepetUrun? satir in request.Sepet)
+            {
+                if (satir == null ||
+                    satir.UrunId <= 0)
+                {
+                    return "Sepetinizde geçersiz bir ürün var. " +
+                           "Lütfen sayfayı yenileyin.";
+                }
+
+
+                if (satir.Adet <= 0)
+                {
+                    return "Geçersiz ürün adedi.";
+                }
+
+
+                if (satir.Adet > _limitler.MaksimumAdet)
+                {
+                    return adetHatasi;
+                }
+
+
+                string urunNotu =
+                    (satir.Notlar ?? "").Trim();
+
+
+                if (urunNotu.Length > _limitler.MaksimumUrunNotuUzunlugu)
+                {
+                    return urunNotuHatasi;
+                }
+
+
+                if (!birlesik.TryGetValue(
+                        satir.UrunId,
+                        out SepetUrun? mevcut))
+                {
+                    birlesik[satir.UrunId] =
+                        new SepetUrun
+                        {
+                            UrunId = satir.UrunId,
+                            Adet = satir.Adet,
+                            Notlar = urunNotu
+                        };
+
+                    continue;
+                }
+
+
+                // Aynı ürün ikinci kez geldi: adetleri topla,
+                // farklı notları " / " ile birleştir.
+                // (Her iki adet de MaksimumAdet'i aşmadığı için
+                // toplam int sınırına yaklaşamaz.)
+                mevcut.Adet += satir.Adet;
+
+
+                if (urunNotu.Length > 0 &&
+                    !mevcut.Notlar.Equals(urunNotu, StringComparison.Ordinal))
+                {
+                    mevcut.Notlar =
+                        mevcut.Notlar.Length == 0
+                            ? urunNotu
+                            : mevcut.Notlar + " / " + urunNotu;
+                }
+
+
+                if (mevcut.Adet > _limitler.MaksimumAdet)
+                {
+                    return adetHatasi;
+                }
+
+
+                if (mevcut.Notlar.Length > _limitler.MaksimumUrunNotuUzunlugu)
+                {
+                    return urunNotuHatasi;
+                }
+            }
+
+
+            string not =
+                (request.Not ?? "").Trim();
+
+
+            if (not.Length > _limitler.MaksimumSiparisNotuUzunlugu)
+            {
+                return $"Sipariş notu en fazla " +
+                       $"{_limitler.MaksimumSiparisNotuUzunlugu} karakter " +
+                       $"olabilir. Şu an {not.Length} karakter.";
+            }
+
+
+            sepet =
+                birlesik.Values.ToList();
+
+            siparisNotu =
+                not.Length == 0
+                    ? null
+                    : not;
+
+
+            return null;
         }
 
 
