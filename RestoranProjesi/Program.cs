@@ -64,6 +64,10 @@ builder.Services.AddRazorPages()
             JsonNumberHandling.Strict;
     });
 
+// Menü ve sipariş için IP / masa başına hız limiti.
+// appsettings.json → "RateLimit" (bkz. Guvenlik/HizLimiti.cs).
+builder.Services.AddHizLimiti(builder.Configuration);
+
 // Buradaki Listen çağrıları launchSettings applicationUrl,
 // ASPNETCORE_URLS ve --urls değerlerini geçersiz kılar; uygulama
 // her zaman yalnızca bu iki uçta dinler.
@@ -115,6 +119,11 @@ if (httpsZorunlu)
 app.UseStaticFiles();
 
 app.UseRouting();
+
+// Yönlendirmeden SONRA: hangi sayfaya gidildiği bilinmeli.
+// Statik dosyalar (resimler vb.) yukarıda sunulduğu için sayılmaz.
+// 429 cevabı da güvenlik başlıklarını alır (en başta eklenir).
+app.UseRateLimiter();
 
 // [YalnizcaYonetimUcNoktasi] sayfaları yönetim ucu dışında 404.
 app.UseYonetimUcNoktasiKorumasi(ucNoktalar.AdminPort);

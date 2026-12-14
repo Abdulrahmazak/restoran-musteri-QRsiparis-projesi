@@ -51,6 +51,11 @@ namespace RestoranProjesi.Siparis
 
         public long MaksimumIstekBoyutuByte { get; set; } = 131_072;
 
+        // Bir masa oturumunda aynı anda en fazla bu kadar
+        // 'onay_bekliyor' durumunda QR siparişi olabilir. Garson
+        // onaylayınca/reddedince sayı düşer.
+        public int MaksimumBekleyenSiparis { get; set; } = 5;
+
 
         // ---------------------------------------------------------
         // OKU + DOĞRULA
@@ -106,7 +111,12 @@ namespace RestoranProjesi.Siparis
                 MaksimumIstekBoyutuByte =
                     ayar.MaksimumIstekBoyutuByte > 0
                         ? ayar.MaksimumIstekBoyutuByte
-                        : varsayilan.MaksimumIstekBoyutuByte
+                        : varsayilan.MaksimumIstekBoyutuByte,
+
+                MaksimumBekleyenSiparis =
+                    Pozitif(
+                        ayar.MaksimumBekleyenSiparis,
+                        varsayilan.MaksimumBekleyenSiparis)
             };
         }
 

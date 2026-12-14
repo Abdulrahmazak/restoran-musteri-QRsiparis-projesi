@@ -336,6 +336,8 @@ namespace RestoranProjesi.Pages
         //   3b. Aynı istek kimliğiyle (aynı sipariş denemesi) daha
         //      önce kayıt açıldıysa yeni kayıt AÇILMAZ; ilk seferki
         //      başarı cevabı (aynı sipariş id ve tutar) döner.
+        //   3c. Oturumda MaksimumBekleyenSiparis kadar 'onay_bekliyor'
+        //      sipariş varsa yenisi eklenmez.
         //   4. Tüm ürünler TEK sorguyla doğrulanır.
         //   5. Sipariş başlığı (istek kimliğiyle) + detaylar
         //      eklenir, COMMIT.
@@ -495,6 +497,41 @@ namespace RestoranProjesi.Pages
                             onceki,
                             masaId.Value,
                             oturumId.Value);
+                    }
+
+
+                    // =============================================
+                    // 5c. ONAY BEKLEYEN SİPARİŞ SINIRI
+                    // =============================================
+                    // Oturum kilidi altında sayılır: aynı masanın
+                    // eşzamanlı istekleri sırayla geçtiği için sınır
+                    // aşılamaz. Tekrar isteği (5b) bu sınırdan ÖNCE
+                    // cevaplanır; zaten kaydedilmiş sipariş bu
+                    // yüzden reddedilmez.
+
+                    int bekleyenSiparis =
+                        await BekleyenSiparisSayisiAsync(
+                            baglanti,
+                            transaction,
+                            oturumId.Value);
+
+
+                    if (bekleyenSiparis >=
+                        _limitler.MaksimumBekleyenSiparis)
+                    {
+                        await GuvenliGeriAlAsync(transaction);
+
+                        _logger.LogWarning(
+                            "QR siparişi reddedildi: onay bekleyen " +
+                            "sipariş sınırı. MasaId={MasaId} " +
+                            "OturumId={OturumId} Bekleyen={Bekleyen} " +
+                            "Sinir={Sinir}",
+                            masaId,
+                            oturumId,
+                            bekleyenSiparis,
+                            _limitler.MaksimumBekleyenSiparis);
+
+                        return Basarisiz(BekleyenSiparisSiniriMesaji);
                     }
 
 
@@ -996,6 +1033,12 @@ namespace RestoranProjesi.Pages
             "Bu sipariş daha önce gönderilmiş. Yeni bir sipariş için " +
             "lütfen sayfayı yenileyin.";
 
+        // Masada çok sayıda 'onay_bekliyor' sipariş varken.
+        private const string BekleyenSiparisSiniriMesaji =
+            "Masanızın garson onayı bekleyen siparişleri var. " +
+            "Lütfen garsonun bu siparişleri onaylamasını bekleyip " +
+            "sonra tekrar deneyin.";
+
         private static JsonResult Basarisiz(string mesaj)
         {
             return new JsonResult(
@@ -1117,6 +1160,39 @@ namespace RestoranProjesi.Pages
                 Convert.ToInt32(okuyucu["siparis_id"]),
                 Convert.ToInt32(okuyucu["oturum_id"]),
                 Convert.ToDecimal(okuyucu["toplam_tutar"]));
+        }
+
+
+        // =========================================================
+        // YARDIMCI: OTURUMDA ONAY BEKLEYEN SİPARİŞ SAYISI
+        // =========================================================
+        // Desteklenen indeks: IX_siparisler_oturum_id
+        // (Database/web_indeksler.sql); yoksa da doğru çalışır.
+
+        private static async Task<int> BekleyenSiparisSayisiAsync(
+            SqlConnection baglanti,
+            SqlTransaction transaction,
+            int oturumId)
+        {
+            const string sorgu = @"
+                SELECT COUNT(*)
+                FROM siparisler
+                WHERE oturum_id = @oturumId
+                AND durum = 'onay_bekliyor'";
+
+
+            await using SqlCommand komut =
+                new SqlCommand(sorgu, baglanti, transaction);
+
+
+            komut.Parameters.Add(
+                "@oturumId",
+                SqlDbType.Int
+            ).Value = oturumId;
+
+
+            return Convert.ToInt32(
+                await komut.ExecuteScalarAsync());
         }
 
 
