@@ -11,4 +11,20 @@
     <PackageReference Include="QRCoder" Version="1.8.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!--
+      Güvenlik sabitlemesi (doğrudan kullanılmıyor).
+      Microsoft.Data.SqlClient 7.0.2, net10.0 için kendi net9.0 bağımlılık
+      grubunu kullanır ve System.Security.Cryptography.Pkcs 9.0.13 getirir.
+      O sürüm şu açıklardan etkilenir:
+        GHSA-846f-f764-76mx (CVE-2026-84008, High)
+        GHSA-2fmv-rv2c-59x7 (CVE-2026-70162, Moderate)
+      Düzeltilmiş sürümler: 8.0.2 / 9.0.21 / 10.0.13. 8.0.2 burada
+      kullanılamaz (9.0.13'ten düşürme = NU1605 hatası); .NET 10'un
+      servis hattı olan 10.0.x seçildi. SqlClient bu paketi kendisi
+      güvenli bir sürümle getirdiğinde bu satır kaldırılabilir.
+    -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+  </ItemGroup>
+
 </Project>
